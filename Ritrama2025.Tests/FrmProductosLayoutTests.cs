@@ -185,6 +185,41 @@ public class FrmProductosLayoutTests
         public void Reporte_Usuarios(Form form, string Report_Title, string Report_Name) { }
     }
 
+    [Fact]
+    public async Task RefrescarCatalogoAsync_VuelveAMostrarLoQueEntroEnLaBase()
+    {
+        // El modulo de Inventarios crea productos que no existian y avisa al catalogo
+        // para que se vean sin cerrar y reabrir la pestana: el catalogo es una
+        // instantanea en memoria, y sin recarga el usuario no veia el producto.
+        FrmProductosSinDialogos form = CrearFormularioProbable(new List<Product>(), out ProductsServiceStub servicio);
+
+        try
+        {
+            await form.InitializeAsync();
+
+            DataGridView grid = (DataGridView)form.Controls.Find("gridProductos", true).Single();
+            grid.Rows.Count.Should().Be(0, "todavia no hay nada en el catalogo");
+
+            await servicio.AddValidatedAsync(new Product
+            {
+                Product_id = "02102",
+                Product_Name = "Producto creado desde Inventarios",
+                Master = true,
+            });
+
+            grid.Rows.Count.Should().Be(0,
+                "el catalogo es una instantanea en memoria: hasta que no se recarga, el producto nuevo no sale");
+
+            await form.RefrescarCatalogoAsync();
+
+            grid.Rows.Count.Should().Be(1, "tras recargar, el producto recien creado se ve en el catalogo");
+        }
+        finally
+        {
+            form.Dispose();
+        }
+    }
+
     private static FrmProductos CrearFormulario(IReadOnlyList<Product>? catalogo = null)
         => new(new ProductsServiceStub(catalogo), new ExportDataServiceStub(), new ReportsServiceStub(),
                new ConfigurationBuilder().Build(), new ConsecutivosServiceStub(), new Stubs.ProductsImportServiceStub(),
@@ -305,6 +340,72 @@ public class FrmProductosLayoutTests
 
         Control contador = form.Controls.Find("lblContador", true).Single();
         contador.Text.Should().StartWith("Productos existentes");
+    }
+
+    [Fact]
+    public async Task Grid_AlEntrarSinSeleccionNoArrancaConLaPrimeraFilaElegida()
+    {
+        using FrmProductos form = CrearFormulario(
+        [
+            ProductoDePrueba("00001", anulado: false),
+            ProductoDePrueba("00002", anulado: false)
+        ]);
+
+        try
+        {
+            await form.InitializeAsync();
+
+            DataGridView grid = (DataGridView)form.Controls.Find("gridProductos", true).Single();
+            grid.Rows.Count.Should().Be(2);
+
+            grid.CurrentCell.Should().BeNull("sin una seleccion previa no se auto-elige la primera fila");
+            grid.SelectedRows.Count.Should().Be(0, "al entrar al modulo el grid arranca sin seleccion");
+            CodigoSeleccionado(grid).Should().BeNull("y el detalle no arranca con el primer producto");
+        }
+        finally
+        {
+            form.Dispose();
+        }
+    }
+
+    [Fact]
+    public async Task Grid_LaFilaSeleccionadaSiemprePintaNegraConLetrasBlancas()
+    {
+        using FrmProductos form = CrearFormulario(
+        [
+            ProductoDePrueba("00001", anulado: false),
+            ProductoDePrueba("00002", anulado: false)
+        ]);
+
+        try
+        {
+            await form.InitializeAsync();
+
+            DataGridView grid = (DataGridView)form.Controls.Find("gridProductos", true).Single();
+            SeleccionarFila(grid, "00002");
+            grid.CurrentRow!.Selected.Should().BeTrue("la fila elegida queda seleccionada");
+
+            // La seleccion tiene que ser negra con letras blancas en las tres resoluciones de
+            // estilo del DataGridView (default, filas y filas alternadas). Con FullRowSelect y
+            // filas pares e impares cada una puede ser la que pinte la seleccion; si solo se pinta
+            // una, la fila seleccionada podia quedar con el color del tema en vez del negro.
+            grid.DefaultCellStyle.SelectionBackColor.Should().Be(Color.Black);
+            grid.DefaultCellStyle.SelectionForeColor.Should().Be(Color.White);
+            grid.RowsDefaultCellStyle.SelectionBackColor.Should().Be(Color.Black);
+            grid.RowsDefaultCellStyle.SelectionForeColor.Should().Be(Color.White);
+            grid.AlternatingRowsDefaultCellStyle.SelectionBackColor.Should().Be(Color.Black);
+            grid.AlternatingRowsDefaultCellStyle.SelectionForeColor.Should().Be(Color.White);
+
+            // La fila con indice par es la que resuelve la estilo Alternating: la seleccionada
+            // tiene que pintarse con el negro de la seleccion, no con otro color.
+            grid.AlternatingRowsDefaultCellStyle.SelectionBackColor.Should().Be(Color.Black,
+                "la fila alternada seleccionada se pinta con la resolucion Alternating, no con otra");
+            grid.AlternatingRowsDefaultCellStyle.SelectionForeColor.Should().Be(Color.White);
+        }
+        finally
+        {
+            form.Dispose();
+        }
     }
 
     [Fact]
@@ -1075,7 +1176,7 @@ public class FrmProductosLayoutTests
     }
 
     [Fact]
-    public async Task Grid_UnaFilaDesactivadaYSelecionadaSiguePintandoseEnRojo()
+    public async Task Grid_UnaFilaDesactivadaYSelecionadaSiemprePintaNegraConLetrasBlancas()
     {
         FrmProductos form = CrearFormulario(
         [
@@ -1090,7 +1191,8 @@ public class FrmProductosLayoutTests
             DataGridView grid = (DataGridView)form.Controls.Find("gridProductos", true).Single();
 
             // Se selecciona el desactivado, que es lo que hace el usuario para mirarlo en el
-            // detalle. Con el negro de la seleccion el rojo se comia y el estado no se veia.
+            // detalle. La seleccion del modulo es SIEMPRE negra con letras blancas, asi que el
+            // desactivado seleccionado se pinta igual que uno vigente.
             SeleccionarFila(grid, "00002");
             grid.CurrentRow!.Selected.Should().BeTrue("partimos de la fila desactivada seleccionada");
 
@@ -1098,13 +1200,14 @@ public class FrmProductosLayoutTests
 
             DataGridViewCell celda = grid.Rows[1].Cells[0];
 
-            // La seleccion de una fila desactivada se pinta en rojo oscuro para que el fondo
-            // rojo de la fila siga notandose; la vigente sigue con la seleccion negra.
-            celda.Style.SelectionBackColor.Should().Be(Color.DarkRed,
-                "la seleccion del modulo no debe tapar el rojo del producto desactivado");
-            celda.Style.SelectionForeColor.Should().Be(TextoDesactivadoEsperado,
-                "pero la letra de un desactivado seleccionado sigue clara, para que se vea el estado");
-            celda.Style.SelectionForeColor.Should().NotBe(Color.White);
+            // La seleccion del modulo es SIEMPRE negra con letras blancas (ver
+            // Grid_LaFilaSeleccionadaSiemprePintaNegraConLetrasBlancas): un producto desactivado
+            // que se selecciona se pinta igual que uno vigente, con el negro de la seleccion y la
+            // letra blanca; el rojo del estado solo se ve cuando la fila no esta seleccionada.
+            celda.Style.SelectionBackColor.Should().Be(Color.Black,
+                "la seleccion de una fila desactivada sigue la regla del modulo: negro con letras blancas");
+            celda.Style.SelectionForeColor.Should().Be(Color.White,
+                "la letra de una fila desactivada seleccionada es blanca, como la del modulo seleccionado");
         }
         finally
         {
@@ -1275,9 +1378,16 @@ public class FrmProductosLayoutTests
         using FrmProductos form = CrearFormulario();
 
         form.Controls.Find("tabInventarioProducto", true).Should().ContainSingle();
-        form.Controls.Find("tlpInventario", true).Should().ContainSingle();
+        TableLayoutPanel inventarioLayout = (TableLayoutPanel)form.Controls.Find("tlpInventario", true).Single();
         EtiquetaInventarioVacio(form).Should().NotBeNull();
         GridMasters(form).Should().NotBeNull();
+
+        Button refrescar = (Button)form.Controls.Find("btnRefrescarInventario", true).Single();
+        refrescar.Parent.Should().BeSameAs(inventarioLayout,
+            "el botón debe estar en su propia fila y no superpuesto al grid");
+        inventarioLayout.GetRow(refrescar).Should().Be(0);
+        inventarioLayout.GetRow(GridMasters(form)).Should().Be(2);
+        refrescar.Text.Should().Be("Refrescar");
 
         DataGridView grid = GridMasters(form);
         grid.Columns.Count.Should().Be(9, "la pestaña muestra los nueve datos del master, igual que Frm_Inventarios");
@@ -1411,6 +1521,64 @@ public class FrmProductosLayoutTests
             GridMasters(form).Rows.Count.Should().Be(2);
             GridMasters(form).Rows[0].Cells[0].Value.Should().Be("R-101",
                 "el grid se repinta con los masters del producto nuevo, no con los del anterior");
+        }
+        finally
+        {
+            form.Dispose();
+        }
+    }
+
+    [Fact]
+    public async Task ElBotonRefrescarDeLaPestañaInventarioVuelveAAConsultarElInventarioDelProducto()
+    {
+        FrmProductosSinDialogos form = CrearFormularioProbable(
+            [ProductoDePrueba("00001", anulado: false)],
+            out ProductsServiceStub _,
+            out Stubs.InventarioServiceStub inventario);
+        try
+        {
+            await form.InitializeAsync();
+
+            DataGridView grid = (DataGridView)form.Controls.Find("gridProductos", true).Single();
+            SeleccionarFila(grid, "00001");
+            inventario.ResultadoMasters = TablaDeMasters(("R-100", "Completo"), ("R-200", "Agotado"));
+
+            AbrirPestanaDeInventario(form);
+            AsentarEventosPendientes();
+            inventario.CodigosConsultados.Should().Equal(["00001"],
+                because: "la pestana arranca cargando el inventario del producto seleccionado");
+
+            // Un consumo nuevo (OC etiquetada/cerrada) cambia el estado de los masters: el
+            // boton Refrescar debe invalidar la cache y volver a consultar el inventario.
+            DataTable inventarioActualizado = TablaDeMasters(("R-100", "Completo"), ("R-300", "Agotado"));
+            inventarioActualizado.Rows[0]["width"] = 96m;
+            inventarioActualizado.Rows[0]["lenght"] = 1400m;
+            inventarioActualizado.Rows[0]["largo_consumido"] = 450m;
+            inventarioActualizado.Rows[0]["largo_restante"] = 950m;
+            inventario.ResultadoMasters = inventarioActualizado;
+
+            Control botonRefrescar = form.Controls.Find("btnRefrescarInventario", true).Single();
+            botonRefrescar.Should().BeAssignableTo<Button>();
+            Button boton = (Button)botonRefrescar;
+            boton.Enabled.Should().BeTrue("el boton de refrescar debe estar habilitado en la pestana");
+            boton.Text.Should().Be("Refrescar");
+            MethodInfo? handlerRefrescar = typeof(FrmProductos).GetMethod(
+                "BtnRefrescarInventario_Click", BindingFlags.Instance | BindingFlags.NonPublic);
+            handlerRefrescar.Should().NotBeNull("el formulario debe tener el handler del boton Refrescar");
+            handlerRefrescar!.Invoke(form, new object?[] { null, EventArgs.Empty });
+            AsentarEventosPendientes();
+
+            inventario.CodigosConsultados.Should().Equal(["00001", "00001"],
+                because: "el boton Refrescar invalida la cache y recarga el inventario del producto");
+            GridMasters(form).Rows.Count.Should().Be(2);
+            GridMasters(form).Rows[1].Cells[0].Value.Should().Be("R-300",
+                "el grid se repinta con el estado actualizado de los masters (consumo nuevo)");
+            GridMasters(form).Rows[0].Cells[1].Value.Should().Be(96m,
+                "la recarga debe actualizar las medidas del master");
+            GridMasters(form).Rows[0].Cells[3].Value.Should().Be(450m,
+                "la recarga debe actualizar el consumo del master");
+            GridMasters(form).Rows[0].Cells[4].Value.Should().Be(950m,
+                "la recarga debe actualizar el restante del master");
         }
         finally
         {

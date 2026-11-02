@@ -46,15 +46,6 @@ namespace Ritrama2025.Forms
         /// </summary>
         private static readonly Color TextoAnulado = Color.FromArgb(255, 214, 214);
 
-        /// <summary>
-        /// Fondo de la fila desactivada CUANDO ESTA SELECCIONADA. La seleccion del modulo es
-        /// negra con letras blancas, y ese negro tapaba justo el rojo del producto anulado:
-        /// como para ver un desactivado hay que seleccionarlo, el estado quedaba invisible
-        /// justo cuando interesaba. Aqui la seleccion se pinta en rojo oscuro con la misma
-        /// letra clara, de modo que el fondo rojo de la fila sigue notandose.
-        /// </summary>
-        private static readonly Color SeleccionAnulado = Color.DarkRed;
-
         /// <summary>Color del texto normal del grid.</summary>
         private static readonly Color GrisFuerte = Color.FromArgb(48, 48, 48);
 
@@ -68,6 +59,7 @@ namespace Ritrama2025.Forms
         private readonly IConsecutivosService _consecutivosService;
         private readonly IProductsImportService _productsImportService;
         private readonly IInventarioService _inventarioService;
+        private int _inventarioSolicitud;
 
         /// <summary>Catalogo completo en memoria (fuente de verdad del buscador y del contador).</summary>
         private List<Product> _productos = new();
@@ -150,8 +142,9 @@ namespace Ritrama2025.Forms
         /// <param name="seleccionarDespues">
         /// Codigo que debe quedar seleccionado al terminar. Se fija antes de filtrar porque
         /// <see cref="AplicarFiltro"/> termina en <see cref="RestaurarSeleccion"/>, que si no
-        /// encuentra el codigo se queda con la primera fila: tras guardar, sin esto, el usuario
-        /// no veria el producto que acaba de crear. null deja el comportamiento de siempre.
+        /// encuentra el codigo se queda sin seleccionar. null deja el modulo sin seleccion: la
+        /// fila la elige el usuario al entrar o al buscar. Tras guardar, sin esto, el usuario no
+        /// veia el producto que acaba de crear.
         /// </param>
         private async Task CargarCatalogoAsync(string? seleccionarDespues = null)
         {
@@ -169,6 +162,17 @@ namespace Ritrama2025.Forms
 
             _idSeleccionado = seleccionarDespues;
             AplicarFiltro();
+        }
+
+        /// <summary>
+        /// Recarga el catalogo desde la base de datos. Lo llama el modulo de
+        /// Inventarios cuando crea productos que no existian: el catalogo es una
+        /// instantanea en memoria, y sin esto el producto recien creado no se
+        /// veria hasta cerrar y reabrir la pestana de Productos.
+        /// </summary>
+        public async Task RefrescarCatalogoAsync()
+        {
+            await CargarCatalogoAsync();
         }
 
         /// <summary>
@@ -205,6 +209,10 @@ namespace Ritrama2025.Forms
             tabDetalle.SelectedIndexChanged += TabDetalle_SelectedIndexChanged;
             gridMasters.CellFormatting += GridMasters_CellFormatting;
             gridMasters.CellPainting += GridMasters_CellPainting;
+
+            // Refrescar pestana Inventario: invalida la cache del producto activo y vuelve a
+            // consultar los masters para que un consumo nuevo (OC etiquetada) se tome en cuenta.
+            btnRefrescarInventario.Click += BtnRefrescarInventario_Click;
         }
 
         /// <summary>
@@ -388,14 +396,16 @@ namespace Ritrama2025.Forms
         /// <see cref="_inventarioCargadoPara"/> para no martillar la base al reentrar en la
         /// pestaña con el mismo producto.
         /// </summary>
-        private async Task RefrescarInventarioAsync()
+        private async Task RefrescarInventarioAsync(bool forzar = false)
         {
             if (tabDetalle.SelectedTab != tabInventarioProducto)
             {
                 return;
             }
 
-            string? codigo = _idSeleccionado;
+            int solicitud = ++_inventarioSolicitud;
+            string? codigo = ProductoSeleccionado()?.Product_id;
+            _idSeleccionado = codigo;
 
             // El try envuelve el cuerpo entero: una excepción sin capturar en un async void
             // (TabDetalle_SelectedIndexChanged) mataría la aplicación.
@@ -409,36 +419,49 @@ namespace Ritrama2025.Forms
                     return;
                 }
 
-                if (_inventarioCargadoPara == codigo)
+                if (!forzar && _inventarioCargadoPara == codigo)
                 {
                     return;
                 }
 
                 DataTable? masters = await _inventarioService.BuscarMastersDeProducto(codigo);
 
-                if (masters is null || masters.Rows.Count == 0)
+                if (solicitud != _inventarioSolicitud
+                    || tabDetalle.SelectedTab != tabInventarioProducto
+                    || !string.Equals(ProductoSeleccionado()?.Product_id, codigo, StringComparison.OrdinalIgnoreCase))
+                {
+                    return;
+                }
+
+                if (masters is null)
+                {
+                    return;
+                }
+
+                if (masters.Rows.Count == 0)
                 {
                     MostrarInventarioVacio();
+                    _inventarioCargadoPara = codigo;
                     return;
                 }
 
                 lblInventarioVacio.Visible = false;
                 gridMasters.DataSource = masters.DefaultView;
+                _inventarioCargadoPara = codigo;
             }
             catch (Exception ex)
             {
                 ServiceErrors.Report("Error al cargar el inventario del producto: " + ex.Message);
-                MostrarInventarioVacio();
             }
-            finally
-            {
-                // Se marca como cargado también cuando falló: si no, el siguiente cambio de
-                // pestaña reintentaría en bucle sobre el mismo error.
-                if (!string.IsNullOrWhiteSpace(codigo))
-                {
-                    _inventarioCargadoPara = codigo;
-                }
-            }
+        }
+
+        /// <summary>
+        /// Fuerza una consulta de los masters del producto seleccionado aunque ya esté cacheado,
+        /// para reflejar cambios recientes de medidas o consumo sin reabrir la pestaña.
+        /// </summary>
+        private async void BtnRefrescarInventario_Click(object? sender, EventArgs e)
+        {
+            await RefrescarInventarioAsync(forzar: true);
         }
 
         /// <summary>
@@ -644,9 +667,14 @@ namespace Ritrama2025.Forms
         }
 
         /// <summary>
-        /// La fila seleccionada del grid se pinta negro con letras blancas.
-        /// Se hace aqui (y no en el diseniador) porque el UIStyleManager del constructor re-estiliza
-        /// el form despues de InitializeComponent y pisaria los colores puestos en el diseniador.
+        /// La fila seleccionada del grid se pinta SIEMPRE negro con letras blancas. Se hace aqui
+        /// (y no en el diseniador) porque el UIStyleManager del constructor re-estiliza el form
+        /// despues de InitializeComponent y pisaria los colores puestos en el diseniador, y se
+        /// repite en <see cref="ReaplicarTema"/> para pisar el tema global. Se setean las tres
+        /// resoluciones de estilo que puede elegir el DataGridView (default, filas y filas
+        /// alternadas): con FullRowSelect y filas pares e impares cada una puede ser la que pinte
+        /// la seleccion, y si solo se toca una quedar con el color del tema (el verde del
+        /// UIStyleManager) la fila seleccionada no se veia negra con letras blancas.
         /// </summary>
         private void EstilarSeleccionGrid()
         {
@@ -654,6 +682,8 @@ namespace Ritrama2025.Forms
             gridProductos.DefaultCellStyle.SelectionForeColor = Color.White;
             gridProductos.RowsDefaultCellStyle.SelectionBackColor = Color.Black;
             gridProductos.RowsDefaultCellStyle.SelectionForeColor = Color.White;
+            gridProductos.AlternatingRowsDefaultCellStyle.SelectionBackColor = Color.Black;
+            gridProductos.AlternatingRowsDefaultCellStyle.SelectionForeColor = Color.White;
         }
 
         /// <summary>
@@ -664,6 +694,25 @@ namespace Ritrama2025.Forms
         /// </summary>
         private void EstilarPestanaInventario()
         {
+            tlpInventario.Controls.Add(btnRefrescarInventario, 0, 0);
+            tlpInventario.RowCount = 3;
+            tlpInventario.RowStyles.Clear();
+            tlpInventario.RowStyles.Add(new RowStyle(SizeType.Absolute, 34F));
+            tlpInventario.RowStyles.Add(new RowStyle(SizeType.Absolute, 30F));
+            tlpInventario.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            tlpInventario.SetRow(btnRefrescarInventario, 0);
+            tlpInventario.SetRow(lblInventarioVacio, 1);
+            tlpInventario.SetRow(gridMasters, 2);
+
+            btnRefrescarInventario.Dock = DockStyle.Right;
+            btnRefrescarInventario.Size = new Size(110, 26);
+            btnRefrescarInventario.Margin = new Padding(0, 4, 8, 4);
+            btnRefrescarInventario.FlatStyle = FlatStyle.Flat;
+            btnRefrescarInventario.FlatAppearance.BorderSize = 0;
+            btnRefrescarInventario.BackColor = Verde;
+            btnRefrescarInventario.ForeColor = Color.White;
+            btnRefrescarInventario.Font = new Font("JetBrains Mono", 8.5F, FontStyle.Bold);
+
             // La etiqueta de vacio va con la letra del resto del detalle.
             lblInventarioVacio.Font = new Font("JetBrains Mono", 9F);
             lblInventarioVacio.ForeColor = GrisTexto;
@@ -681,6 +730,8 @@ namespace Ritrama2025.Forms
             gridMasters.DefaultCellStyle.SelectionForeColor = Color.White;
             gridMasters.RowsDefaultCellStyle.SelectionBackColor = Color.Black;
             gridMasters.RowsDefaultCellStyle.SelectionForeColor = Color.White;
+            gridMasters.AlternatingRowsDefaultCellStyle.SelectionBackColor = Color.Black;
+            gridMasters.AlternatingRowsDefaultCellStyle.SelectionForeColor = Color.White;
         }
 
         /// <summary>
@@ -745,8 +796,13 @@ namespace Ritrama2025.Forms
             e.CellStyle ??= new DataGridViewCellStyle();
             e.CellStyle.BackColor = FondoAnulado;
             e.CellStyle.ForeColor = TextoAnulado;
-            e.CellStyle.SelectionBackColor = SeleccionAnulado;
-            e.CellStyle.SelectionForeColor = TextoAnulado;
+            // La seleccion del modulo es SIEMPRE negra con letras blancas (ver
+            // EstilarSeleccionGrid): un producto desactivado que se selecciona se pinta igual que
+            // uno vigente. El rojo del estado solo se ve cuando la fila esta sin seleccion (via
+            // BackColor/ForeColor); cuando esta seleccionada la regla del modulo pinta negro con
+            // letra blanca, sin excepciones.
+            e.CellStyle.SelectionBackColor = Color.Black;
+            e.CellStyle.SelectionForeColor = Color.White;
         }
 
         /// <summary>
@@ -783,7 +839,8 @@ namespace Ritrama2025.Forms
 
         /// <summary>
         /// Vuelve a seleccionar el producto previo tras rellenar el grid; si ya no esta,
-        /// selecciona el primero para que el detalle no quede vacio sin motivo.
+        /// no hay nada que restaurar y se deja el grid sin seleccion. Al entrar al modulo
+        /// sin una seleccion previa, el grid arranca vacio y la fila la elige el usuario.
         /// </summary>
         private void RestaurarSeleccion()
         {
@@ -794,17 +851,25 @@ namespace Ritrama2025.Forms
                 return;
             }
 
-            int indice = 0;
-            if (_idSeleccionado is not null)
+            // Sin una seleccion previa no se auto-selecciona ninguna fila: al entrar al modulo el
+            // grid arranca vacio y la fila la elige el usuario (ese es el comportamiento de los
+            // modulos con catalogo, p.ej. FrmUsuarios). Cuando hay un id que restaurar (tras
+            // guardar o al volver a filtrar un producto que ya estaba elegido) si se selecciona.
+            if (_idSeleccionado is null)
             {
-                for (int i = 0; i < gridProductos.Rows.Count; i++)
+                gridProductos.ClearSelection();
+                gridProductos.CurrentCell = null;
+                return;
+            }
+
+            int indice = 0;
+            for (int i = 0; i < gridProductos.Rows.Count; i++)
+            {
+                if (gridProductos.Rows[i].DataBoundItem is FilaProducto fila
+                    && string.Equals(fila.ProductId, _idSeleccionado, StringComparison.OrdinalIgnoreCase))
                 {
-                    if (gridProductos.Rows[i].DataBoundItem is FilaProducto fila
-                        && string.Equals(fila.ProductId, _idSeleccionado, StringComparison.OrdinalIgnoreCase))
-                    {
-                        indice = i;
-                        break;
-                    }
+                    indice = i;
+                    break;
                 }
             }
 
