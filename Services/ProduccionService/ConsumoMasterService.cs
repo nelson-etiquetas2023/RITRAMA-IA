@@ -194,7 +194,7 @@ public class ConsumoMasterService : IConsumoMasterService
         }
         catch (Exception ex)
         {
-            ServiceErrors.Report("Error al actualizar los inventarios de master... error code: " + ex.Message);
+            ServiceErrors.Report("Error SQL en tablas [rolls_details, inventario_master] (actualizar inventarios master): " + ex.Message);
             return false;
         }
     }
@@ -260,7 +260,7 @@ SELECT COALESCE((SELECT TOP 1 Lenght FROM MasterInic WHERE Roll_Id = @rollid),
         }
         catch (Exception ex)
         {
-            ServiceErrors.Report("Error al reasignar el consumo entre masters... error code: " + ex.Message);
+            ServiceErrors.Report("Error SQL en tablas [inventario_master, rolls_details] (reasignar consumo entre masters): " + ex.Message);
             return false;
         }
     }

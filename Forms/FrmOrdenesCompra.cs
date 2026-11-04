@@ -216,7 +216,7 @@ namespace Ritrama2025.Forms
             }
             catch (Exception ex)
             {
-                ServiceErrors.Report("Error al cargar las órdenes de compra: " + ex.Message);
+                ServiceErrors.Report("Error SQL en tabla [orden_compra] (SELECT cargar órdenes de compra): " + ex.Message);
             }
 
             btnEditar.Enabled = false;
@@ -496,7 +496,7 @@ namespace Ritrama2025.Forms
             }
             catch (Exception ex)
             {
-                ServiceErrors.Report("Error al cargar el detalle de la orden de compra: " + ex.Message);
+                ServiceErrors.Report("Error SQL en tabla [orden_compra_detalle] (SELECT cargar detalle OC): " + ex.Message);
                 return false;
             }
             finally
@@ -718,7 +718,7 @@ namespace Ritrama2025.Forms
             }
             catch (Exception ex)
             {
-                ServiceErrors.Report("Error al cargar los combos de Órdenes de Compra: " + ex.Message);
+                ServiceErrors.Report("Error SQL en tablas [producto, proveedor, orden_compra] (SELECT cargar combos OC): " + ex.Message);
             }
         }
 
@@ -991,7 +991,7 @@ namespace Ritrama2025.Forms
             }
             catch (Exception ex)
             {
-                ServiceErrors.Report("Error al iniciar la orden nueva: " + ex.Message);
+                ServiceErrors.Report("Error SQL en tabla [orden_compra] (INSERT iniciar orden nueva): " + ex.Message);
             }
         }
 
@@ -1135,7 +1135,7 @@ namespace Ritrama2025.Forms
             }
             catch (Exception ex)
             {
-                ServiceErrors.Report("Error al recargar las órdenes de compra: " + ex.Message);
+                ServiceErrors.Report("Error SQL en tabla [orden_compra] (SELECT recargar órdenes de compra): " + ex.Message);
             }
         }
 

@@ -68,7 +68,7 @@ namespace Ritrama2025.Services.SeguridadService
             }
             catch (Exception ex)
             {
-                ServiceErrors.Report("Error en Login: " + ex.Message);
+                ServiceErrors.Report("Error SQL en tabla [usuarios] (Login): " + ex.Message);
                 return null;
             }
         }
@@ -116,7 +116,7 @@ namespace Ritrama2025.Services.SeguridadService
             }
             catch (Exception ex)
             {
-                ServiceErrors.Report("Error al registrar auditoria: " + ex.Message);
+                ServiceErrors.Report("Error SQL en tabla [auditoria_login] (INSERT auditoria): " + ex.Message);
             }
         }
 
@@ -152,7 +152,7 @@ namespace Ritrama2025.Services.SeguridadService
             }
             catch (Exception ex)
             {
-                ServiceErrors.Report("Error al cambiar contraseña: " + ex.Message);
+                ServiceErrors.Report("Error SQL en tabla [usuarios] (UPDATE contraseña): " + ex.Message);
                 return false;
             }
         }
@@ -178,7 +178,7 @@ namespace Ritrama2025.Services.SeguridadService
             }
             catch (Exception ex)
             {
-                ServiceErrors.Report("Error al resetear contraseña: " + ex.Message);
+                ServiceErrors.Report("Error SQL en tabla [usuarios] (UPDATE resetear contraseña): " + ex.Message);
                 return false;
             }
         }
@@ -204,7 +204,7 @@ namespace Ritrama2025.Services.SeguridadService
             }
             catch (Exception ex)
             {
-                ServiceErrors.Report("Error al cambiar contraseña (primer login): " + ex.Message);
+                ServiceErrors.Report("Error SQL en tabla [usuarios] (UPDATE contraseña primer login): " + ex.Message);
                 return false;
             }
         }
@@ -244,7 +244,7 @@ namespace Ritrama2025.Services.SeguridadService
             }
             catch (Exception ex)
             {
-                ServiceErrors.Report("Error al cargar usuarios: " + ex.Message);
+                ServiceErrors.Report("Error SQL en tabla [usuarios] (SELECT cargar usuarios): " + ex.Message);
             }
             return lista;
         }
@@ -288,7 +288,7 @@ namespace Ritrama2025.Services.SeguridadService
             }
             catch (Exception ex)
             {
-                ServiceErrors.Report("Error al obtener usuario: " + ex.Message);
+                ServiceErrors.Report("Error SQL en tabla [usuarios] (SELECT obtener usuario por id): " + ex.Message);
                 return null;
             }
         }
@@ -335,7 +335,7 @@ namespace Ritrama2025.Services.SeguridadService
             }
             catch (Exception ex)
             {
-                ServiceErrors.Report("Error al crear usuario: " + ex.Message);
+                ServiceErrors.Report("Error SQL en tablas [usuarios, usuario_roles] (INSERT crear usuario): " + ex.Message);
                 return -1;
             }
         }
@@ -391,7 +391,7 @@ namespace Ritrama2025.Services.SeguridadService
             }
             catch (Exception ex)
             {
-                ServiceErrors.Report("Error al actualizar usuario: " + ex.Message);
+                ServiceErrors.Report("Error SQL en tablas [usuarios, usuario_roles] (UPDATE actualizar usuario): " + ex.Message);
                 return false;
             }
         }
@@ -414,7 +414,7 @@ namespace Ritrama2025.Services.SeguridadService
             }
             catch (Exception ex)
             {
-                ServiceErrors.Report("Error al eliminar usuario: " + ex.Message);
+                ServiceErrors.Report("Error SQL en tabla [usuarios] (UPDATE eliminar usuario activo=0): " + ex.Message);
                 return false;
             }
         }
@@ -446,7 +446,7 @@ namespace Ritrama2025.Services.SeguridadService
             }
             catch (Exception ex)
             {
-                ServiceErrors.Report("Error al cargar roles: " + ex.Message);
+                ServiceErrors.Report("Error SQL en tabla [roles] (SELECT cargar roles): " + ex.Message);
             }
             return lista;
         }
@@ -471,7 +471,7 @@ namespace Ritrama2025.Services.SeguridadService
             }
             catch (Exception ex)
             {
-                ServiceErrors.Report("Error al crear rol: " + ex.Message);
+                ServiceErrors.Report("Error SQL en tabla [roles] (INSERT crear rol): " + ex.Message);
                 return -1;
             }
         }
@@ -499,7 +499,7 @@ namespace Ritrama2025.Services.SeguridadService
             }
             catch (Exception ex)
             {
-                ServiceErrors.Report("Error al actualizar rol: " + ex.Message);
+                ServiceErrors.Report("Error SQL en tabla [roles] (UPDATE actualizar rol): " + ex.Message);
                 return false;
             }
         }
@@ -522,7 +522,7 @@ namespace Ritrama2025.Services.SeguridadService
             }
             catch (Exception ex)
             {
-                ServiceErrors.Report("Error al eliminar rol: " + ex.Message);
+                ServiceErrors.Report("Error SQL en tabla [roles] (UPDATE eliminar rol activo=0): " + ex.Message);
                 return false;
             }
         }
@@ -549,7 +549,7 @@ namespace Ritrama2025.Services.SeguridadService
             }
             catch (Exception ex)
             {
-                ServiceErrors.Report("Error al cargar permisos del rol: " + ex.Message);
+                ServiceErrors.Report("Error SQL en tabla [role_permisos] (SELECT cargar permisos del rol): " + ex.Message);
             }
             return ids;
         }
@@ -576,7 +576,7 @@ namespace Ritrama2025.Services.SeguridadService
             }
             catch (Exception ex)
             {
-                ServiceErrors.Report("Error al cargar roles del usuario: " + ex.Message);
+                ServiceErrors.Report("Error SQL en tabla [usuario_roles] (SELECT cargar roles del usuario): " + ex.Message);
             }
             return ids;
         }
@@ -613,7 +613,7 @@ namespace Ritrama2025.Services.SeguridadService
             }
             catch (Exception ex)
             {
-                ServiceErrors.Report("Error al actualizar permisos del rol: " + ex.Message);
+                ServiceErrors.Report("Error SQL en tabla [role_permisos] (UPDATE actualizar permisos del rol): " + ex.Message);
                 return false;
             }
         }
@@ -645,7 +645,7 @@ namespace Ritrama2025.Services.SeguridadService
             }
             catch (Exception ex)
             {
-                ServiceErrors.Report("Error al cargar permisos: " + ex.Message);
+                ServiceErrors.Report("Error SQL en tabla [permisos] (SELECT cargar permisos): " + ex.Message);
             }
             return lista;
         }
@@ -676,7 +676,7 @@ namespace Ritrama2025.Services.SeguridadService
             }
             catch (Exception ex)
             {
-                ServiceErrors.Report("Error al cargar permisos del usuario: " + ex.Message);
+                ServiceErrors.Report("Error SQL en tablas [permisos, role_permisos, usuario_roles] (SELECT cargar permisos del usuario): " + ex.Message);
             }
             return permisos;
         }
@@ -706,7 +706,7 @@ namespace Ritrama2025.Services.SeguridadService
             }
             catch (Exception ex)
             {
-                ServiceErrors.Report("Error al verificar permiso: " + ex.Message);
+                ServiceErrors.Report("Error SQL en tablas [permisos, role_permisos, usuario_roles] (SELECT verificar permiso): " + ex.Message);
                 return false;
             }
         }

@@ -57,7 +57,7 @@ namespace Ritrama2025.Forms.Otros
             }
             catch (SqlException Ex)
             {
-                MessageBox.Show("Error al crear las entidades..." + Ex);
+                MessageBox.Show("Error SQL en tabla [" + NombreEntidad + "] (crear entidad): " + Ex.Message);
             }
         }
 

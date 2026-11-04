@@ -1056,7 +1056,7 @@ namespace Ritrama2025.Forms
                 _usuarios = [];
                 _catalogoRoles = [];
                 _idsRolPorUsuario = [];
-                ServiceErrors.Report("Error al cargar Usuarios: " + ex.Message);
+                ServiceErrors.Report("Error SQL en tabla [usuarios] (SELECT cargar usuarios): " + ex.Message);
             }
 
             AplicarFiltroBusqueda();
@@ -1581,7 +1581,7 @@ foreach (Usuario usuario in usuarios)
             }
             catch (Exception ex)
             {
-                ServiceErrors.Report("Error al recargar Usuarios: " + ex.Message);
+                ServiceErrors.Report("Error SQL en tabla [usuarios] (SELECT recargar usuarios): " + ex.Message);
                 return;
             }
 

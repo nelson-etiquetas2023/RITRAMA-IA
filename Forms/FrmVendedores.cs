@@ -442,7 +442,7 @@ namespace Ritrama2025.Forms
             }
             catch (Exception ex)
             {
-                ServiceErrors.Report("Error al cargar Vendedores: " + ex.Message);
+                ServiceErrors.Report("Error SQL en tabla [vendedor] (SELECT cargar vendedores): " + ex.Message);
             }
             finally
             {
@@ -980,7 +980,7 @@ namespace Ritrama2025.Forms
             }
             catch (Exception ex)
             {
-                ServiceErrors.Report("Error al recargar Vendedores: " + ex.Message);
+                ServiceErrors.Report("Error SQL en tabla [vendedor] (SELECT recargar vendedores): " + ex.Message);
             }
         }
 

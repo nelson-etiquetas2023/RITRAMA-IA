@@ -394,7 +394,7 @@ public class OrdenCorteService : IOrdenCorteService
         }
         catch (Exception ex)
         {
-            ErrorMsg = ex.Message;
+            ErrorMsg = "Error SQL en tabla [orden_corte] (SELECT cargar ordenes de corte): " + ex.Message;
             throw;
         }
 
@@ -1014,7 +1014,7 @@ public class OrdenCorteService : IOrdenCorteService
         }
         catch (Exception ex)
         {
-            ServiceErrors.Report("Error al actualizar el estatus del documento. codigo error: " + ex.Message);
+            ServiceErrors.Report("Error SQL en tabla [orden_corte] (UPDATE estatus documento): " + ex.Message);
             return false;
         }
 
@@ -1050,7 +1050,7 @@ public class OrdenCorteService : IOrdenCorteService
         }
         catch (Exception ex)
         {
-            ServiceErrors.Report("error al guardar los codigo unicos de los rollos" + ex.Message);
+            ServiceErrors.Report("Error SQL en tabla [rolls_details] (UPDATE unique_code rollos cortados): " + ex.Message);
         }
     }
 
@@ -1096,7 +1096,7 @@ public class OrdenCorteService : IOrdenCorteService
         }
         catch (Exception ex)
         {
-            ServiceErrors.Report("Error al validar el rango de codigos unicos. Codigo de Error : " + ex.Message);
+            ServiceErrors.Report("Error SQL en tabla [control] (SELECT validar rango codigos unicos): " + ex.Message);
         }
         return ocupados;
     }
@@ -1189,7 +1189,7 @@ public class OrdenCorteService : IOrdenCorteService
         catch (Exception ex)
         {
             try { transaction.Rollback(); } catch { }
-            ServiceErrors.Report("Error al etiquetar la orden de corte. Codigo de Error : " + ex.Message);
+            ServiceErrors.Report("Error SQL en tablas [orden_corte, rcdespacho, rolls_details, maestro_consumo] (etiquetar OC): " + ex.Message);
             throw;
         }
     }
@@ -1536,7 +1536,7 @@ UPDATE control SET par1 = par1 + @n OUTPUT DELETED.par1 + 1 AS Primero, DELETED.
         }
         catch (Exception ex)
         {
-            ServiceErrors.Report("Error al agregar el operador por defecto: " + ex.Message);
+            ServiceErrors.Report("Error SQL en tabla [operador_defecto] (INSERT operador por defecto): " + ex.Message);
         }
 
     }
@@ -1565,7 +1565,7 @@ UPDATE control SET par1 = par1 + @n OUTPUT DELETED.par1 + 1 AS Primero, DELETED.
         }
         catch (Exception ex)
         {
-            ServiceErrors.Report("Error al actualizar el codigo personalizado. Codigo de Error : " + ex.Message);
+            ServiceErrors.Report("Error SQL en tabla [rolls_details] (UPDATE code_person rollo): " + ex.Message);
             return false;
         }
 
@@ -1608,7 +1608,7 @@ UPDATE control SET par1 = par1 + @n OUTPUT DELETED.par1 + 1 AS Primero, DELETED.
         }
         catch (Exception ex)
         {
-            ServiceErrors.Report("Error al actualizar la orden de corte: error[code] :" + ex.Message);
+            ServiceErrors.Report("Error SQL en tabla [orden_corte] (UPDATE orden de corte): " + ex.Message);
             return false;
         }
     }
@@ -1647,7 +1647,7 @@ UPDATE control SET par1 = par1 + @n OUTPUT DELETED.par1 + 1 AS Primero, DELETED.
         }
         catch (Exception ex)
         {
-            ServiceErrors.Report("Error al mopdificar los renglones de la orden de corte...error code: " + ex);
+            ServiceErrors.Report("Error SQL en tabla [rolls_details] (UPDATE splice/status/code_person rollos): " + ex.Message);
         }
     }
 
@@ -1786,7 +1786,7 @@ UPDATE control SET par1 = par1 + @n OUTPUT DELETED.par1 + 1 AS Primero, DELETED.
                 throw;
             }
 
-            ServiceErrors.Report("Error al modificar la orden de corte...error code: " + ex);
+            ServiceErrors.Report("Error SQL en tabla [orden_corte] (UPDATE modificar OC completa): " + ex.Message);
         }
     }
 
@@ -1807,7 +1807,7 @@ UPDATE control SET par1 = par1 + @n OUTPUT DELETED.par1 + 1 AS Primero, DELETED.
         }
         catch (Exception ex)
         {
-            ServiceErrors.Report("Error al modificar la orden de corte...error code: " + ex);
+            ServiceErrors.Report("Error SQL en tabla [rolls_details] (UPDATE disponible=1 rollos OC): " + ex.Message);
         }
     }
 }

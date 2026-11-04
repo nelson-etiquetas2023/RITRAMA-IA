@@ -71,16 +71,11 @@ public partial class FrmOrdenCorte : UIForm, IAsyncFormLoad, IFormTemaClaro
         // Aplica el tema verde en el constructor para que el primer pintado ya sea
         // verde y no se vea el flash naranja del UIStyleManager global del Main.
         AplicarTemaVerde();
-        FlashProbe.Reset();
-        FlashProbe.Log($"OC-CTOR Style={Style} TitleColor={TitleColor} BackColor={BackColor} Handle={IsHandleCreated} Visible={Visible}");
-        Paint += RegistrarPrimeraPintura;
 
         // El boton Guardar es un ToolStripButton y el renderer profesional ignora
         // BackColor en su estado normal; este renderer propio respeta el color que le
         // asigna ResaltarControlesEditables (verde al crear, rojo al editar).
         toolStrip1.Renderer = new BotonGuardarRenderer(bot_guardar);
-
-        FormClosed += (_, _) => _loadingTimer?.Dispose();
     }
 
     // IFormTemaClaro: reaplica el verde para pisar el UIStyleManager global del Main
@@ -111,18 +106,23 @@ public partial class FrmOrdenCorte : UIForm, IAsyncFormLoad, IFormTemaClaro
         catch
         {
         }
-        FlashProbe.Log($"OC-TEMA Style={Style} TitleColor={TitleColor} BackColor={BackColor}");
-    }
 
-    // TEMPORAL-DEBUG: registra el primer pintado real con los colores efectivos.
-    private void RegistrarPrimeraPintura(object? sender, PaintEventArgs e)
-    {
-        Paint -= RegistrarPrimeraPintura;
-        string headCortes = "null";
-        string headItems = "null";
-        try { headCortes = grid_cortes?.ColumnHeadersDefaultCellStyle?.BackColor.ToString() ?? "null"; } catch { }
-        try { headItems = grid_items?.ColumnHeadersDefaultCellStyle?.BackColor.ToString() ?? "null"; } catch { }
-        FlashProbe.Log($"OC-PRIMER-PAINT Style={Style} TitleColor={TitleColor} BackColor={BackColor} HeadCortes={headCortes} HeadItems={headItems} Visible={Visible} TopLevel={TopLevel}");
+        // SunnyUI solo reaplica el estilo a los controles hijos en OnShown/Render, es
+        // decir DESPUES del primer pintado: por eso el primer frame mostraba los colores
+        // del disenador (naranja) y luego repintaba en verde (el "pantallazo"). Aqui se
+        // fijan de forma explicita los grids y las pestanas antes de que el form se
+        // muestre, para que el primer frame ya sea verde clarito.
+        AplicarEstilosGrid(grid_cortes);
+        AplicarEstilosGrid(grid_items);
+        if (tabControl1 != null)
+        {
+            tabControl1.BackColor = verde;
+            if (tabPage1 != null)
+            {
+                tabPage1.BackColor = Color.White;
+            }
+            tabControl1.Invalidate();
+        }
     }
 
     // Mismo estilo verde que Frm_Inventarios.AplicarEstilosGrid: fondo blanco,
@@ -562,19 +562,54 @@ public partial class FrmOrdenCorte : UIForm, IAsyncFormLoad, IFormTemaClaro
         // Enlace a datos de Grid-Cortes.
         BsCortes.DataSource = BsMaster;
         BsCortes.DataMember = "FK_ENCABEZADO_CORTES";
+        ConfigurarGridCortes();
+        grid_cortes.DataSource = BsCortes;
+    }
+
+    private void ConfigurarGridCortes()
+    {
         grid_cortes.AutoGenerateColumns = false;
         Font fGridC = new(Font.FontFamily, 9f);
         grid_cortes.DefaultCellStyle.Font = fGridC;
         grid_cortes.ColumnHeadersDefaultCellStyle.Font = new Font(Font.FontFamily, 9f, FontStyle.Bold);
         grid_cortes.RowTemplate.Height = 22;
         ADD_COLUMN_GRID("it", 30, "It.", "num", grid_cortes);
+        grid_cortes.Columns["it"]!.ReadOnly = true;
+        grid_cortes.CellEnter += GridCortes_CellEnter;
         ADD_COLUMN_GRID("width", 80, "Width [INCH]", "width", grid_cortes);
         ADD_COLUMN_GRID("lenght", 80, "Lenght [PIES]", "lenght", grid_cortes);
         ADD_COLUMN_GRID("msi", 80, "Msi", "msi", grid_cortes);
         grid_cortes.Columns[1].DefaultCellStyle.Format = "N3";
         grid_cortes.Columns[2].DefaultCellStyle.Format = "N3";
         grid_cortes.Columns[3].DefaultCellStyle.Format = "N3";
-        grid_cortes.DataSource = BsCortes;
+    }
+
+    private void HabilitarEdicionGridCortes()
+    {
+        grid_cortes.ReadOnly = false;
+        grid_cortes.Columns["it"]!.ReadOnly = true;
+    }
+
+    private void GridCortes_CellEnter(object? sender, DataGridViewCellEventArgs e)
+    {
+        if (e.RowIndex < 0 || e.ColumnIndex < 0
+            || grid_cortes.Columns[e.ColumnIndex].Name != "it"
+            || !grid_cortes.Columns.Contains("width")
+            || !grid_cortes.IsHandleCreated)
+        {
+            return;
+        }
+
+        int rowIndex = e.RowIndex;
+        grid_cortes.BeginInvoke(new Action(() =>
+        {
+            if (!grid_cortes.IsDisposed
+                && rowIndex < grid_cortes.Rows.Count
+                && grid_cortes.CurrentCell?.OwningColumn?.Name == "it")
+            {
+                grid_cortes.CurrentCell = grid_cortes.Rows[rowIndex].Cells["width"];
+            }
+        }));
     }
     private static void ADD_COLUMN_GRID(string name, int size, string title, string field_bd, DataGridView grid)
     {
@@ -1494,22 +1529,34 @@ public partial class FrmOrdenCorte : UIForm, IAsyncFormLoad, IFormTemaClaro
     }
     private bool GuardarOrdeAddMode()
     {
-        // Consecutivo atomico: se avanza y se obtiene el numero definitivo en una sola operacion,
-        // eliminando la colision entre usuarios que crean ordenes al mismo tiempo.
-        int numero = Service.GetAndIncrementConsecOC();
-        Orden.Numero = numero;
-        Invoke(() => txt_numeroOC.Text = numero.ToString());
+        // El consecutivo se asigna DENTRO de la transaccion de GuardarOrdenCompleta (cuando
+        // Numero <= 0): si el guardado falla, el numero no se quema y no quedan huecos.
+        // El numero que muestra la pantalla es solo una vista previa (Opt_create_document_Click).
+        Orden.Numero = 0;
 
         // Guardado del documento completo en UNA sola transaccion (encabezado + cortes + rollos).
-        return Service.GuardarOrdenCompleta(Orden, Cortes, Detalle);
+        bool guardado = Service.GuardarOrdenCompleta(Orden, Cortes, Detalle);
+        if (guardado)
+        {
+            // Reflejar el numero real asignado por el servicio; puede diferir de la vista
+            // previa si otro usuario guardo una OC entre la creacion y el guardado.
+            Invoke(() =>
+            {
+                txt_numeroOC.Text = Orden.Numero.ToString();
+                if (ParentRow is not null)
+                {
+                    ParentRow["numero"] = Orden.Numero;
+                }
+            });
+        }
+
+        return guardado;
     }
     private void GuardarOrderUpdateMode()
     {
-        bool actualizado = Service.UpdateOrdenCorte(Orden);
-        if (actualizado)
-        {
-            MessageBox.Show("Se actualizo la orden de corte correctamente.");
-        }
+        // La confirmacion la muestra el overlay verde ("Guardando datos..."): no se usa
+        // un MessageBox porque este metodo corre en un hilo de fondo (Task.Run).
+        Service.UpdateOrdenCorte(Orden);
     }
 
 
@@ -1526,7 +1573,7 @@ public partial class FrmOrdenCorte : UIForm, IAsyncFormLoad, IFormTemaClaro
                 }
 
                 Stopwatch sw = System.Diagnostics.Stopwatch.StartNew();
-                Toggleloading(true, "Guardando orden...");
+                Toggleloading(true, "Guardando los datos...");
                 await Task.Run(() => GuardarOrderNew());
                 await EsperarMinimoLoading(sw);
                 Toggleloading(false);
@@ -1543,7 +1590,7 @@ public partial class FrmOrdenCorte : UIForm, IAsyncFormLoad, IFormTemaClaro
                 }
 
                 Stopwatch sw = System.Diagnostics.Stopwatch.StartNew();
-                Toggleloading(true, "Guardando orden...");
+                Toggleloading(true, "Guardando los datos...");
                 await Task.Run(() => GuardarOrderUpdate());
                 await EsperarMinimoLoading(sw);
                 Toggleloading(false);
@@ -1559,11 +1606,11 @@ public partial class FrmOrdenCorte : UIForm, IAsyncFormLoad, IFormTemaClaro
         }
     }
 
-    // Mantiene el loading visible al menos 1 segundo para que alcance a verse, aunque
-    // el guardado termine antes.
+    // Mantiene el loading visible al menos 1.5 segundos para que el operador alcance a
+    // leer "Guardando datos...", aunque el guardado termine antes.
     private async Task EsperarMinimoLoading(System.Diagnostics.Stopwatch sw)
     {
-        const int minimoMs = 1000;
+        const int minimoMs = 1500;
         int transcurrido = (int)sw.ElapsedMilliseconds;
         int restante = minimoMs - transcurrido;
         if (restante > 0)
@@ -2180,7 +2227,9 @@ public partial class FrmOrdenCorte : UIForm, IAsyncFormLoad, IFormTemaClaro
         //1.- Inicialiozar el Documento de Orden de Corte.
         ParentRow = (DataRowView)BsMaster.AddNew()!;
         ParentRow.BeginEdit();
-        ParentRow["numero"] = Service.BuscarConsecOC();
+        // El contador guarda el ULTIMO numero entregado: la OC que se va a crear es la siguiente.
+        // Se usa el piso de la semilla para no mostrar 999 cuando la base esta recien inicializada.
+        ParentRow["numero"] = Math.Max(Service.BuscarConsecOC(), ConsecutivosProduccion.SemillaOC) + 1;
         ParentRow["rollid_1"] = "0";
         ParentRow["rollid_2"] = "0";
         ParentRow["width_1"] = "0";
@@ -2248,7 +2297,7 @@ public partial class FrmOrdenCorte : UIForm, IAsyncFormLoad, IFormTemaClaro
         Service.CheckOperatorDefault(operadorId, operadorName);
         txt_operador_id.Text = operadorId;
         txt_operador_name.Text = operadorName;
-        grid_cortes.ReadOnly = false;
+        HabilitarEdicionGridCortes();
         btn_add_row_corte.Enabled = true;
         btn_delete_row_corte.Enabled = true;
         txt_long_cortar.ReadOnly = false;
@@ -2328,7 +2377,7 @@ public partial class FrmOrdenCorte : UIForm, IAsyncFormLoad, IFormTemaClaro
         chk_desperdicio1.Enabled = true;
         //grid de cortes
 
-        grid_cortes.ReadOnly = false;
+        HabilitarEdicionGridCortes();
 
 
 
@@ -2524,8 +2573,11 @@ public partial class FrmOrdenCorte : UIForm, IAsyncFormLoad, IFormTemaClaro
             Toggleloading(true, "Cerrando orden...");
             try
             {
-                //se actualiza en la Base de Datos.
-                Service.UpdateStatusDocumentOC(5, txt_numeroOC.Text);
+                if (!Service.UpdateStatusDocumentOC(5, txt_numeroOC.Text))
+                {
+                    throw new InvalidOperationException("No se pudo actualizar el estado de la orden en la base de datos.");
+                }
+
                 // Al cerrar la orden se habilita el boton de generar txt y se
                 // desactiva la edicion de la orden.
                 CerrarForms();
@@ -2539,9 +2591,23 @@ public partial class FrmOrdenCorte : UIForm, IAsyncFormLoad, IFormTemaClaro
                 {
                     MessageBox.Show("La orden se cerro, pero hubo un error al actualizar el inventario de masters. Revise el detalle de consumos del master.", "Advertencia", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
-                else
+
+                try
                 {
-                    MessageBox.Show("Se ha cerrado la Orden de Corte Correctamente...", "Advertencia", MessageBoxButtons.OK);
+                    string rutaTxt = OrdenCortePickingExporter.CrearTxt(
+                        BuscarItemsDetailsOrden(),
+                        txt_numeroOC.Text,
+                        Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory));
+                    string mensaje = $"La orden se cerró correctamente. TXT para picking creado en:{Environment.NewLine}{rutaTxt}";
+                    MessageBox.Show(mensaje, "Orden cerrada", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(
+                        $"La orden se cerró, pero no se pudo crear el TXT para picking: {ex.Message}",
+                        "Error al crear TXT",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning);
                 }
             }
             catch (Exception ex)
@@ -2856,9 +2922,6 @@ public partial class FrmOrdenCorte : UIForm, IAsyncFormLoad, IFormTemaClaro
     }
     private Panel? _loadingOverlay;
     private Label? _loadingMsg;
-    private Label? _dot1, _dot2, _dot3;
-    private System.Windows.Forms.Timer? _loadingTimer;
-    private int _loadingStep;
 
     private void EnsureLoadingOverlay()
     {
@@ -2867,70 +2930,47 @@ public partial class FrmOrdenCorte : UIForm, IAsyncFormLoad, IFormTemaClaro
             return;
         }
 
-        // Splash flotante con estilo de dialogo verde institucional: marco blanco
-        // redondeado con panel interior verde, mensaje en blanco y puntos animados.
-        // No hay fondo de pantalla completa, por lo que el formulario NO se borra ni
-        // se repinta al mostrarlo/ocultarlo.
+        // Mismo estilo que FrmLoading (el mensaje "Cargando datos..." que se ve al
+        // entrar al modulo): ventana blanca redondeada, mensaje verde centrado y barra
+        // de progreso animada al pie.
         Color verde = Color.FromArgb(110, 190, 40);
 
         _loadingOverlay = new Panel
         {
-            Size = new Size(284, 124),
+            Size = new Size(340, 130),
             BackColor = Color.White,
             BorderStyle = BorderStyle.None,
-            Region = GetRoundedRegion(24),
+            Region = GetRoundedRegion(340, 130, 20),
             Visible = false
         };
 
-        Panel interior = new Panel
+        ProgressBar barra = new ProgressBar
         {
-            Size = new Size(280, 120),
-            Location = new Point(2, 2),
-            BackColor = verde,
-            BorderStyle = BorderStyle.None,
-            Region = GetRoundedRegion(20)
+            Style = ProgressBarStyle.Marquee,
+            MarqueeAnimationSpeed = 30,
+            Dock = DockStyle.Bottom,
+            Height = 22,
+            ForeColor = verde
         };
-        Panel bordeInterior = new Panel
-        {
-            Size = new Size(272, 112),
-            Location = new Point(4, 4),
-            BackColor = Color.Transparent,
-            BorderStyle = BorderStyle.FixedSingle
-        };
-        bordeInterior.BackColor = verde;
-        interior.Controls.Add(bordeInterior);
-        _loadingOverlay.Controls.Add(interior);
 
-        Label msg = new Label
+        _loadingMsg = new Label
         {
             AutoSize = false,
-            Size = new Size(240, 24),
-            Location = new Point(20, 16),
+            Size = new Size(340, 60),
+            Location = new Point(0, (130 - 60) / 2),
             Text = "Cargando datos...",
             TextAlign = ContentAlignment.MiddleCenter,
-            Font = new Font("Segoe UI", 11F, FontStyle.Bold),
-            ForeColor = Color.Black
+            Font = new Font("Segoe UI", 11f, FontStyle.Regular),
+            ForeColor = verde
         };
-        _loadingMsg = msg;
-        interior.Controls.Add(msg);
 
-        Font dotFont = new Font("Segoe UI", 18F, FontStyle.Bold);
-        _dot1 = new Label { AutoSize = false, Size = new Size(28, 28), Location = new Point(66, 62), Text = "●", TextAlign = ContentAlignment.MiddleCenter, Font = dotFont };
-        _dot2 = new Label { AutoSize = false, Size = new Size(28, 28), Location = new Point(126, 62), Text = "●", TextAlign = ContentAlignment.MiddleCenter, Font = dotFont };
-        _dot3 = new Label { AutoSize = false, Size = new Size(28, 28), Location = new Point(186, 62), Text = "●", TextAlign = ContentAlignment.MiddleCenter, Font = dotFont };
+        _loadingOverlay.Controls.Add(barra);
+        _loadingOverlay.Controls.Add(_loadingMsg);
+        // El mensaje debe quedar delante de la barra y de cualquier otro hijo.
+        _loadingMsg.BringToFront();
 
-        interior.Controls.Add(_dot1);
-        interior.Controls.Add(_dot2);
-        interior.Controls.Add(_dot3);
         Controls.Add(_loadingOverlay);
         _loadingOverlay.BringToFront();
-
-        _loadingTimer = new System.Windows.Forms.Timer { Interval = 180 };
-        _loadingTimer.Tick += (_, _) =>
-        {
-            _loadingStep = (_loadingStep + 1) % 3;
-            UpdateLoadingDots();
-        };
     }
 
     private void CenterLoadingOverlay()
@@ -2945,20 +2985,6 @@ public partial class FrmOrdenCorte : UIForm, IAsyncFormLoad, IFormTemaClaro
             Math.Max(0, (ClientSize.Height - _loadingOverlay.Height) / 2));
     }
 
-    private void UpdateLoadingDots()
-    {
-        if (_dot1 == null || _dot2 == null || _dot3 == null)
-        {
-            return;
-        }
-
-        Color active = Color.White;
-        Color idle = Color.FromArgb(200, 230, 160);
-        _dot1.ForeColor = _loadingStep == 0 ? active : idle;
-        _dot2.ForeColor = _loadingStep == 1 ? active : idle;
-        _dot3.ForeColor = _loadingStep == 2 ? active : idle;
-    }
-
     private void Toggleloading(bool isLoading, string? mensaje = null)
     {
         EnsureLoadingOverlay();
@@ -2969,20 +2995,31 @@ public partial class FrmOrdenCorte : UIForm, IAsyncFormLoad, IFormTemaClaro
                 _loadingMsg.Text = mensaje;
             }
             CenterLoadingOverlay();
-            _loadingStep = 0;
-            UpdateLoadingDots();
             _loadingOverlay!.Visible = true;
             _loadingOverlay.BringToFront();
-            _loadingTimer!.Start();
+            _loadingMsg?.BringToFront();
             Cursor = Cursors.WaitCursor;
         }
         else
         {
-            _loadingTimer!.Stop();
             _loadingOverlay!.Visible = false;
             Cursor = Cursors.Default;
         }
     }
+
+    private Region GetRoundedRegion(int width, int height, int radius)
+    {
+        Rectangle bounds = new(0, 0, width, height);
+        GraphicsPath path = new();
+        path.StartFigure();
+        path.AddArc(bounds.Left, bounds.Top, radius * 2, radius * 2, 180, 90);
+        path.AddArc(bounds.Right - radius * 2, bounds.Top, radius * 2, radius * 2, 270, 90);
+        path.AddArc(bounds.Right - radius * 2, bounds.Bottom - radius * 2, radius * 2, radius * 2, 0, 90);
+        path.AddArc(bounds.Left, bounds.Bottom - radius * 2, radius * 2, radius * 2, 90, 90);
+        path.CloseFigure();
+        return new Region(path);
+    }
+
     private bool Validar()
     {
         if (!ValidarDocumento())
@@ -3426,7 +3463,7 @@ public partial class FrmOrdenCorte : UIForm, IAsyncFormLoad, IFormTemaClaro
         }
         catch (Exception ex)
         {
-            ServiceErrors.Report("Error al resolver el tipo de inventario del master " + rollid + ": " + ex.Message);
+            ServiceErrors.Report("Error SQL en tabla [orden_corte] (SELECT tipo_inventario master " + rollid + "): " + ex.Message);
         }
         return string.Empty;
     }
@@ -3780,4 +3817,3 @@ public partial class FrmOrdenCorte : UIForm, IAsyncFormLoad, IFormTemaClaro
         }
     }
 }
-

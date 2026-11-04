@@ -2,6 +2,7 @@ using System.Data;
 using System.Globalization;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Configuration;
+using Ritrama2025.Core;
 
 namespace Ritrama2025.Services.ProduccionService;
 
@@ -14,9 +15,24 @@ public class ConsecutivosService : IConsecutivosService
         _conn = ConexionResolver.Resolver(config);
     }
 
+    /// <summary>Filtro de <c>control</c> donde vive el consecutivo de la Orden de Corte.</summary>
+    private const string FiltroConsecOC = "COC";
+
+    /// <summary>
+    /// SQL atomico del consecutivo de OC: suma uno y devuelve el valor YA incrementado
+    /// (INSERTED). El CASE aplica la semilla como piso, de modo que una base sin inicializar
+    /// (o con el contador atrasado) arranca en <see cref="ConsecutivosProduccion.PrimerNumeroOC"/>
+    /// y nunca entrega un numero menor.
+    /// </summary>
+    private const string SqlIncrementarConsecOC =
+        "UPDATE control SET par1 = CASE WHEN ISNULL(TRY_CAST(par1 AS int), 0) < @semilla THEN @semilla ELSE CAST(par1 AS int) END + 1 "
+        + "OUTPUT INSERTED.par1 WHERE filter = @filter";
+
     /// <summary>
     /// Obtiene y avanza el consecutivo de la Orden de Corte de forma atomica (UPDATE + OUTPUT),
-    /// eliminando la ventana de carrera entre leer y escribir el contador.
+    /// devolviendo el valor ya incrementado y evitando la repeticion del mismo numero cuando
+    /// se crea una OC nueva. La primera OC de una base nueva es la
+    /// <see cref="ConsecutivosProduccion.PrimerNumeroOC"/> (1000).
     /// </summary>
     public int GetAndIncrementConsecOC()
     {
@@ -24,32 +40,59 @@ public class ConsecutivosService : IConsecutivosService
         {
             using SqlConnection conn = new(_conn);
             conn.Open();
-            using SqlCommand comando = new()
-            {
-                Connection = conn,
-                CommandText = "UPDATE control SET par1 = par1 + 1 OUTPUT DELETED.par1 WHERE filter='COC'",
-                CommandType = CommandType.Text
-            };
-            int numero = Convert.ToInt32(comando.ExecuteScalar()!);
-            return numero;
+            return ObtenerSiguienteConsecOC(conn, null);
         }
         catch (Exception ex)
         {
-            ServiceErrors.Report("Error al obtener el consecutivo de la Orden Corte" + ex.Message);
+            ServiceErrors.Report("Error SQL en tabla [control] (SELECT/UPDATE consecutivo OC): " + ex.Message);
             throw;
         }
     }
 
     public int GetAndIncrementConsecOCTransactional(SqlConnection conn, SqlTransaction transaction)
+        => ObtenerSiguienteConsecOC(conn, transaction);
+
+    /// <summary>
+    /// Nucleo comun de las dos variantes (con y sin la transaccion del llamador). Si el filtro
+    /// no existe, crea la fila con la semilla y repite el incremento: el valor entregado y el
+    /// guardado deben coincidir, de lo contrario la proxima llamada repetiria el mismo numero.
+    /// </summary>
+    private static int ObtenerSiguienteConsecOC(SqlConnection conn, SqlTransaction? transaction)
     {
         using SqlCommand comando = new()
         {
             Connection = conn,
             Transaction = transaction,
-            CommandText = "UPDATE control SET par1 = par1 + 1 OUTPUT DELETED.par1 WHERE filter='COC'",
+            CommandText = SqlIncrementarConsecOC,
             CommandType = CommandType.Text
         };
-        return Convert.ToInt32(comando.ExecuteScalar()!);
+        comando.Parameters.Add(new SqlParameter("@filter", SqlDbType.NVarChar, 10) { Value = FiltroConsecOC });
+        comando.Parameters.Add(new SqlParameter("@semilla", SqlDbType.Int) { Value = ConsecutivosProduccion.SemillaOC });
+        object? result = comando.ExecuteScalar();
+
+        if (result != null && result != DBNull.Value)
+        {
+            return Convert.ToInt32(result);
+        }
+
+        using SqlCommand initCmd = new()
+        {
+            Connection = conn,
+            Transaction = transaction,
+            CommandText = "INSERT INTO control (filter, par1) VALUES (@filter, @par1)",
+            CommandType = CommandType.Text
+        };
+        initCmd.Parameters.Add(new SqlParameter("@filter", SqlDbType.NVarChar, 10) { Value = FiltroConsecOC });
+        initCmd.Parameters.Add(new SqlParameter("@par1", SqlDbType.NVarChar, 20)
+        {
+            Value = ConsecutivosProduccion.SemillaOC.ToString(CultureInfo.InvariantCulture)
+        });
+        initCmd.ExecuteNonQuery();
+
+        // La fila quedo con la semilla (999): se repite el incremento para que el valor
+        // guardado sea el mismo que se entrega (1000). Sin esto la proxima llamada
+        // volveria a entregar 1000.
+        return ObtenerSiguienteConsecOC(conn, transaction);
     }
 
     public int BuscarUniqueCodeConsec()
@@ -69,7 +112,7 @@ public class ConsecutivosService : IConsecutivosService
         }
         catch (Exception ex)
         {
-            ServiceErrors.Report("Error al buscar el Unique-Code de la Orden Corte" + ex.Message);
+            ServiceErrors.Report("Error SQL en tabla [control] (SELECT unique-code OC): " + ex.Message);
             throw;
         }
         return Consec;
@@ -92,7 +135,7 @@ public class ConsecutivosService : IConsecutivosService
         }
         catch (Exception ex)
         {
-            ServiceErrors.Report("Error al buscar el consecutivo de la Orden Corte" + ex.Message);
+            ServiceErrors.Report("Error SQL en tabla [control] (SELECT consecutivo OC): " + ex.Message);
             throw;
         }
         return Consec;
@@ -117,7 +160,7 @@ public class ConsecutivosService : IConsecutivosService
         }
         catch (Exception ex)
         {
-            ServiceErrors.Report("Error al actualizar el consecutivo de la orden de corte. Codigo de Error : " + ex.Message);
+            ServiceErrors.Report("Error SQL en tabla [control] (UPDATE consecutivo OC): " + ex.Message);
             return false;
         }
     }
@@ -141,7 +184,7 @@ public class ConsecutivosService : IConsecutivosService
         }
         catch (Exception ex)
         {
-            ServiceErrors.Report("Error al actualizar el UNIQUE CODE de los rollos cortados. Codigo de Error : " + ex.Message);
+            ServiceErrors.Report("Error SQL en tabla [control] (UPDATE unique-code rollos cortados): " + ex.Message);
             return false;
         }
     }
@@ -213,7 +256,7 @@ public class ConsecutivosService : IConsecutivosService
         }
         catch (Exception ex)
         {
-            ServiceErrors.Report("Error al obtener el código interno de " + modulo + ": " + ex.Message);
+            ServiceErrors.Report("Error SQL en tabla [control] (UPDATE consecutivo interno " + modulo + "): " + ex.Message);
             throw;
         }
     }
