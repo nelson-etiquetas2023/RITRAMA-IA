@@ -141,7 +141,7 @@ namespace Ritrama2025.Services.VendedorService
             }
             catch (SqlException ex)
             {
-                return Result<bool>.Failure($"Error de base de datos al insertar vendedor: {ex.Message}");
+                return Result<bool>.Failure($"Error de base de datos en tabla [vendedor] (INSERT): {ex.Message}");
             }
         }
 
@@ -196,7 +196,7 @@ namespace Ritrama2025.Services.VendedorService
             }
             catch (SqlException ex)
             {
-                return Result<bool>.Failure($"Error de base de datos al actualizar vendedor: {ex.Message}");
+                return Result<bool>.Failure($"Error de base de datos en tabla [vendedor] (UPDATE): {ex.Message}");
             }
         }
 
@@ -226,7 +226,7 @@ namespace Ritrama2025.Services.VendedorService
             }
             catch (SqlException ex)
             {
-                return Result<bool>.Failure($"Error de base de datos al verificar vendedor: {ex.Message}");
+                return Result<bool>.Failure($"Error de base de datos en tabla [vendedor] (SELECT existe): {ex.Message}");
             }
         }
 

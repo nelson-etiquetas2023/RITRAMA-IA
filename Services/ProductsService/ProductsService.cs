@@ -102,7 +102,7 @@ namespace Ritrama2025.Services.ProductsService
             catch (Exception ex)
             {
                 ServiceLogger.LogError("ProductsService.LoadTypedAsync", ex);
-                return Result<IReadOnlyList<Product>>.Failure("Error al cargar los productos: " + ex.Message);
+                return Result<IReadOnlyList<Product>>.Failure("Error SQL en tabla [producto] (SELECT cargar productos): " + ex.Message);
             }
         }
 
@@ -192,7 +192,7 @@ namespace Ritrama2025.Services.ProductsService
             catch (Exception ex)
             {
                 ServiceLogger.LogError("ProductsService.AddValidatedAsync", ex);
-                return Result<bool>.Failure("Error al agregar el producto: " + ex.Message);
+                return Result<bool>.Failure("Error SQL en tabla [producto] (INSERT agregar producto): " + ex.Message);
             }
         }
 
@@ -332,7 +332,7 @@ namespace Ritrama2025.Services.ProductsService
             catch (Exception ex)
             {
                 ServiceLogger.LogError("ProductsService.UpdateValidatedAsync", ex);
-                return Result<bool>.Failure("Error al modificar los datos del producto: " + ex.Message);
+                return Result<bool>.Failure("Error SQL en tabla [producto] (UPDATE modificar producto): " + ex.Message);
             }
         }
 
@@ -523,7 +523,7 @@ namespace Ritrama2025.Services.ProductsService
             catch (Exception ex)
             {
                 ServiceLogger.LogError("ProductsService.ExistsAsync", ex);
-                return Result<bool>.Failure("Error al verificar el código de producto: " + ex.Message);
+                return Result<bool>.Failure("Error SQL en tabla [producto] (SELECT verificar código): " + ex.Message);
             }
         }
 
@@ -559,7 +559,7 @@ namespace Ritrama2025.Services.ProductsService
             catch (Exception ex)
             {
                 ServiceLogger.LogError("ProductsService.Anular", ex);
-                ServiceErrors.Report("Error al anular el producto: " + ex.Message);
+                ServiceErrors.Report("Error SQL en tabla [producto] (UPDATE anular producto): " + ex.Message);
                 return false;
             }
         }
@@ -607,7 +607,7 @@ namespace Ritrama2025.Services.ProductsService
             catch (Exception ex)
             {
                 ServiceLogger.LogError("ProductsService.AnularAsync", ex);
-                return Result<bool>.Failure("Error al anular el producto: " + ex.Message);
+                return Result<bool>.Failure("Error SQL en tabla [producto] (UPDATE anular producto async): " + ex.Message);
             }
         }
 

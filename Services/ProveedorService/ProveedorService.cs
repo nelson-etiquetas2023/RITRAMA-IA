@@ -173,7 +173,7 @@ namespace Ritrama2025.Services.ProveedorService
             }
             catch (SqlException ex)
             {
-                return Result<bool>.Failure($"Error de base de datos al insertar proveedor: {ex.Message}");
+                return Result<bool>.Failure($"Error de base de datos en tabla [provider] (INSERT proveedor): {ex.Message}");
             }
         }
 
@@ -238,7 +238,7 @@ namespace Ritrama2025.Services.ProveedorService
             }
             catch (SqlException ex)
             {
-                return Result<bool>.Failure($"Error de base de datos al actualizar proveedor: {ex.Message}");
+                return Result<bool>.Failure($"Error de base de datos en tabla [provider] (UPDATE proveedor): {ex.Message}");
             }
         }
 
@@ -268,7 +268,7 @@ namespace Ritrama2025.Services.ProveedorService
             }
             catch (SqlException ex)
             {
-                return Result<bool>.Failure($"Error de base de datos al verificar proveedor: {ex.Message}");
+                return Result<bool>.Failure($"Error de base de datos en tabla [provider] (SELECT existe proveedor): {ex.Message}");
             }
         }
 

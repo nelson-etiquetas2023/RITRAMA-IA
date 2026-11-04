@@ -91,7 +91,7 @@ namespace Ritrama2025.Services.DespachoService.DespachoService
             }
             catch (SqlException ex)
             {
-                ServiceErrors.Report("Error al actualizar los Invenatrios...: " + ex.Message);
+                ServiceErrors.Report("Error SQL en tabla [rolls_details] (UPDATE disponible/despacho): " + ex.Message);
                 ErrorMsg = ex.Message;
 
             }
@@ -131,7 +131,7 @@ namespace Ritrama2025.Services.DespachoService.DespachoService
             }
             catch (SqlException ex)
             {
-                ServiceErrors.Report("Error al grabar los items del despacho: " + ex.Message);
+                ServiceErrors.Report("Error SQL en tabla [paleta] (INSERT detalle de paleta): " + ex.Message);
                 ErrorMsg = ex.Message;
             }
         }
@@ -187,7 +187,7 @@ namespace Ritrama2025.Services.DespachoService.DespachoService
             }
             catch (Exception ex)
             {
-                ServiceErrors.Report("Error al grabar los items del despacho: " + ex.Message);
+                ServiceErrors.Report("Error SQL en tabla [item_despacho] (INSERT items de despacho): " + ex.Message);
                 ErrorMsg = ex.Message;
             }
         }
@@ -239,7 +239,7 @@ namespace Ritrama2025.Services.DespachoService.DespachoService
             {
                 ErrorMsg = ex.Message;
                 ServiceLogger.LogError("AddPickingListDespacho", ex);
-                ServiceErrors.Report("error al grabar los rollos cortados...");
+                ServiceErrors.Report("Error SQL en tabla [rcdespacho] (INSERT picking list / rollos cortados): " + ex.Message);
             }
         }
         public void AddDocumentDespacho(Despacho document)
@@ -312,7 +312,7 @@ namespace Ritrama2025.Services.DespachoService.DespachoService
             }
             catch (Exception ex)
             {
-                ServiceErrors.Report("Error al grabar el encabezado del despacho...");
+                ServiceErrors.Report("Error SQL en tabla [despacho] (INSERT encabezado de despacho): " + ex.Message);
                 ErrorMsg = ex.Message;
             }
         }
@@ -447,7 +447,7 @@ namespace Ritrama2025.Services.DespachoService.DespachoService
             {
                 try { tran.Rollback(); } catch { }
                 ErrorMsg = ex.Message;
-                ServiceErrors.Report("Error al grabar el despacho: " + ex.Message);
+                ServiceErrors.Report("Error SQL en transacción de despacho (tablas: despacho, rcdespacho, item_despacho, paleta, rolls_details): " + ex.Message);
                 return false;
             }
         }
@@ -544,6 +544,7 @@ namespace Ritrama2025.Services.DespachoService.DespachoService
             catch (Exception ex)
             {
                 ErrorMsg = ex.Message;
+                ServiceErrors.Report("Error SQL en tabla [despacho] (SELECT número consecutivo): " + ex.Message);
             }
             return consec;
         }
@@ -771,6 +772,7 @@ namespace Ritrama2025.Services.DespachoService.DespachoService
             catch (Exception ex)
             {
                 ErrorMsg = ex.Message;
+                ServiceErrors.Report("Error SQL en tabla [producto] (SELECT ratio por product_id): " + ex.Message);
             }
             return ratio;
         }
