@@ -186,6 +186,11 @@ namespace Ritrama2025.Forms
             gridProductos.CellFormatting += GridProductos_CellFormatting;
             txtSearch.TextChanged += TxtSearch_TextChanged;
 
+            // Reaplica negro/blanco al cargar, despues de que el UIStyleManager del constructor
+            // y cualquier tema global hayan hecho su trabajo inicial. Asi no queda verde del
+            // tema en la seleccion de ninguna fila.
+            Load += FrmProductos_Load;
+
             // Filtro de categoria: los cuatro radios, con el mismo criterio de "segundo clic
             // quita el filtro" que explico en FiltroCategoria_Click.
             foreach (UIRadioButton radio in RadiosFiltroCategoria())
@@ -676,6 +681,15 @@ namespace Ritrama2025.Forms
         /// la seleccion, y si solo se toca una quedar con el color del tema (el verde del
         /// UIStyleManager) la fila seleccionada no se veia negra con letras blancas.
         /// </summary>
+        /// <summary>
+        /// Vuelve a aplicar negro/blanco en la seleccion despues de cargar, para cubrir cualquier
+        /// re-estilizado del UIStyleManager o del tema global que haya dejado verde en alguna fila.
+        /// </summary>
+        private void FrmProductos_Load(object? sender, EventArgs e)
+        {
+            EstilarSeleccionGrid();
+        }
+
         private void EstilarSeleccionGrid()
         {
             gridProductos.DefaultCellStyle.SelectionBackColor = Color.Black;
@@ -786,6 +800,14 @@ namespace Ritrama2025.Forms
         /// </summary>
         private void GridProductos_CellFormatting(object? sender, DataGridViewCellFormattingEventArgs e)
         {
+            // La seleccion del modulo es SIEMPRE negra con letras blancas, sin excepciones.
+            // Se aplica a todas las celdas (no solo a las anuladas) para que el UIStyleManager
+            // de SunnyUI ni el tema global de Main puedan pintar la seleccion de verde u otro
+            // color en ninguna circunstancia. CellFormatting se dispara en cada repintado, asi
+            // que esto cubre cualquier re-estilizado posterior.
+            e.CellStyle.SelectionBackColor = Color.Black;
+            e.CellStyle.SelectionForeColor = Color.White;
+
             if (e.RowIndex < 0
                 || gridProductos.Rows[e.RowIndex].DataBoundItem is not FilaProducto filaProducto
                 || !filaProducto.Anulado)
@@ -793,16 +815,8 @@ namespace Ritrama2025.Forms
                 return;
             }
 
-            e.CellStyle ??= new DataGridViewCellStyle();
             e.CellStyle.BackColor = FondoAnulado;
             e.CellStyle.ForeColor = TextoAnulado;
-            // La seleccion del modulo es SIEMPRE negra con letras blancas (ver
-            // EstilarSeleccionGrid): un producto desactivado que se selecciona se pinta igual que
-            // uno vigente. El rojo del estado solo se ve cuando la fila esta sin seleccion (via
-            // BackColor/ForeColor); cuando esta seleccionada la regla del modulo pinta negro con
-            // letra blanca, sin excepciones.
-            e.CellStyle.SelectionBackColor = Color.Black;
-            e.CellStyle.SelectionForeColor = Color.White;
         }
 
         /// <summary>

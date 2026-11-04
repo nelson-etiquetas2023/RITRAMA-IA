@@ -490,6 +490,19 @@ namespace Ritrama2025.Forms
             gridMasters.Size = new Size(783, 553);
             gridMasters.TabIndex = 0;
             // 
+            // btnRefrescarInventario: refresca los masters del producto de la pestana
+            // Inventario; invalida la cache del producto activo y vuelve a consultar el
+            // servicio para que un consumo nuevo (OC etiquetada) se tome en cuenta.
+            // 
+            btnRefrescarInventario = new Button();
+            btnRefrescarInventario.Location = new Point(600, 4);
+            btnRefrescarInventario.Name = "btnRefrescarInventario";
+            btnRefrescarInventario.Size = new Size(120, 24);
+            btnRefrescarInventario.TabIndex = 1;
+            btnRefrescarInventario.Text = "Refrescar";
+            btnRefrescarInventario.UseVisualStyleBackColor = true;
+            tabInventarioProducto.Controls.Add(btnRefrescarInventario);
+            // 
             // tlpDetalle
             // 
             tlpDetalle.ColumnCount = 2;
@@ -1152,5 +1165,6 @@ namespace Ritrama2025.Forms
         private ToolStripButton btnReporteProducto;
         private ToolStripButton btnGuardarProducto;
         private ToolStripButton btnCancelarProducto;
+        private Button btnRefrescarInventario;
     }
 }
