@@ -29,21 +29,21 @@ namespace Ritrama2025.Forms
         private void InitializeComponent()
         {
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(FrmDespacho));
-            DataGridViewCellStyle dataGridViewCellStyle16 = new DataGridViewCellStyle();
-            DataGridViewCellStyle dataGridViewCellStyle17 = new DataGridViewCellStyle();
-            DataGridViewCellStyle dataGridViewCellStyle18 = new DataGridViewCellStyle();
-            DataGridViewCellStyle dataGridViewCellStyle19 = new DataGridViewCellStyle();
-            DataGridViewCellStyle dataGridViewCellStyle20 = new DataGridViewCellStyle();
-            DataGridViewCellStyle dataGridViewCellStyle21 = new DataGridViewCellStyle();
-            DataGridViewCellStyle dataGridViewCellStyle22 = new DataGridViewCellStyle();
-            DataGridViewCellStyle dataGridViewCellStyle23 = new DataGridViewCellStyle();
-            DataGridViewCellStyle dataGridViewCellStyle24 = new DataGridViewCellStyle();
-            DataGridViewCellStyle dataGridViewCellStyle25 = new DataGridViewCellStyle();
-            DataGridViewCellStyle dataGridViewCellStyle26 = new DataGridViewCellStyle();
-            DataGridViewCellStyle dataGridViewCellStyle27 = new DataGridViewCellStyle();
-            DataGridViewCellStyle dataGridViewCellStyle28 = new DataGridViewCellStyle();
-            DataGridViewCellStyle dataGridViewCellStyle29 = new DataGridViewCellStyle();
-            DataGridViewCellStyle dataGridViewCellStyle30 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle1 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle2 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle3 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle4 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle5 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle6 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle7 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle8 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle9 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle10 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle11 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle12 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle13 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle14 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle15 = new DataGridViewCellStyle();
             toolStrip1 = new ToolStrip();
             bot_primero = new ToolStripButton();
             bot_anterior = new ToolStripButton();
@@ -289,7 +289,7 @@ namespace Ritrama2025.Forms
             btn_exports.Image = (Image)resources.GetObject("btn_exports.Image");
             btn_exports.ImageTransparentColor = Color.Magenta;
             btn_exports.Name = "btn_exports";
-            btn_exports.Size = new Size(85, 37);
+            btn_exports.Size = new Size(84, 37);
             btn_exports.Text = "Exportar";
             btn_exports.ButtonClick += Btn_exports_ButtonClick;
             // 
@@ -354,19 +354,21 @@ namespace Ritrama2025.Forms
             // label1
             // 
             label1.AutoSize = true;
-            label1.Location = new Point(11, 103);
+            label1.Font = new Font("Segoe UI", 8.25F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            label1.Location = new Point(5, 109);
             label1.Name = "label1";
-            label1.Size = new Size(75, 19);
+            label1.Size = new Size(61, 13);
             label1.TabIndex = 1;
             label1.Text = "NUMERO :";
             // 
             // txt_numero
             // 
-            txt_numero.Location = new Point(14, 122);
+            txt_numero.Font = new Font("Segoe UI", 8.25F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            txt_numero.Location = new Point(6, 126);
             txt_numero.Margin = new Padding(3, 4, 3, 4);
             txt_numero.Name = "txt_numero";
             txt_numero.ReadOnly = true;
-            txt_numero.Size = new Size(82, 26);
+            txt_numero.Size = new Size(82, 22);
             txt_numero.TabIndex = 2;
             // 
             // btn_buscar_customer
@@ -377,11 +379,12 @@ namespace Ritrama2025.Forms
             btn_buscar_customer.FlatAppearance.MouseDownBackColor = Color.FromArgb(70, 140, 25);
             btn_buscar_customer.FlatAppearance.MouseOverBackColor = Color.FromArgb(150, 210, 80);
             btn_buscar_customer.FlatStyle = FlatStyle.Flat;
+            btn_buscar_customer.Font = new Font("Segoe UI", 8.25F, FontStyle.Regular, GraphicsUnit.Point, 0);
             btn_buscar_customer.ForeColor = Color.White;
-            btn_buscar_customer.Location = new Point(931, 121);
+            btn_buscar_customer.Location = new Point(932, 123);
             btn_buscar_customer.Margin = new Padding(3, 4, 3, 4);
             btn_buscar_customer.Name = "btn_buscar_customer";
-            btn_buscar_customer.Size = new Size(45, 29);
+            btn_buscar_customer.Size = new Size(25, 25);
             btn_buscar_customer.TabIndex = 3;
             btn_buscar_customer.Text = "...";
             btn_buscar_customer.UseVisualStyleBackColor = false;
@@ -390,30 +393,33 @@ namespace Ritrama2025.Forms
             // txt_custid
             // 
             txt_custid.Enabled = false;
-            txt_custid.Location = new Point(489, 126);
+            txt_custid.Font = new Font("Segoe UI", 8.25F);
+            txt_custid.Location = new Point(489, 121);
             txt_custid.Margin = new Padding(3, 4, 3, 4);
             txt_custid.Name = "txt_custid";
             txt_custid.ReadOnly = true;
-            txt_custid.Size = new Size(59, 26);
+            txt_custid.Size = new Size(59, 22);
             txt_custid.TabIndex = 4;
             txt_custid.TextChanged += txt_custid_TextChanged;
             // 
             // txt_custname
             // 
             txt_custname.Enabled = false;
-            txt_custname.Location = new Point(554, 125);
+            txt_custname.Font = new Font("Segoe UI", 8.25F);
+            txt_custname.Location = new Point(554, 120);
             txt_custname.Margin = new Padding(3, 4, 3, 4);
             txt_custname.Name = "txt_custname";
             txt_custname.ReadOnly = true;
-            txt_custname.Size = new Size(371, 26);
+            txt_custname.Size = new Size(371, 22);
             txt_custname.TabIndex = 5;
             // 
             // label2
             // 
             label2.AutoSize = true;
+            label2.Font = new Font("Segoe UI", 8.25F);
             label2.Location = new Point(487, 103);
             label2.Name = "label2";
-            label2.Size = new Size(141, 19);
+            label2.Size = new Size(111, 13);
             label2.TabIndex = 6;
             label2.Text = "DATOS DEL CLIENTE :";
             // 
@@ -422,8 +428,8 @@ namespace Ritrama2025.Forms
             txt_fecha_despacho.DateCultureInfo = new System.Globalization.CultureInfo("es-DO");
             txt_fecha_despacho.Enabled = false;
             txt_fecha_despacho.FillColor = Color.White;
-            txt_fecha_despacho.Font = new Font("Microsoft Sans Serif", 12F);
-            txt_fecha_despacho.Location = new Point(146, 126);
+            txt_fecha_despacho.Font = new Font("Segoe UI", 8.25F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            txt_fecha_despacho.Location = new Point(146, 122);
             txt_fecha_despacho.Margin = new Padding(3, 4, 3, 4);
             txt_fecha_despacho.MaxLength = 19;
             txt_fecha_despacho.MinimumSize = new Size(63, 0);
@@ -441,6 +447,7 @@ namespace Ritrama2025.Forms
             // 
             // label4
             // 
+            label4.Font = new Font("Segoe UI", 8.25F, FontStyle.Regular, GraphicsUnit.Point, 0);
             label4.Location = new Point(146, 103);
             label4.Margin = new Padding(0);
             label4.Name = "label4";
@@ -450,39 +457,42 @@ namespace Ritrama2025.Forms
             // 
             // txt_persondelivery
             // 
-            txt_persondelivery.Location = new Point(14, 330);
+            txt_persondelivery.Location = new Point(84, 232);
             txt_persondelivery.Margin = new Padding(3, 4, 3, 4);
             txt_persondelivery.Name = "txt_persondelivery";
             txt_persondelivery.ReadOnly = true;
-            txt_persondelivery.Size = new Size(414, 26);
+            txt_persondelivery.Size = new Size(326, 26);
             txt_persondelivery.TabIndex = 11;
             // 
             // label5
             // 
             label5.AutoSize = true;
-            label5.Location = new Point(16, 307);
+            label5.Font = new Font("Segoe UI", 8.25F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            label5.Location = new Point(6, 239);
             label5.Name = "label5";
-            label5.Size = new Size(157, 19);
+            label5.Size = new Size(68, 13);
             label5.TabIndex = 10;
-            label5.Text = "ENTREGAR CONTACTO :";
+            label5.Text = "CONTACTO :";
             // 
             // label6
             // 
             label6.AutoSize = true;
-            label6.Location = new Point(10, 198);
+            label6.Font = new Font("Segoe UI", 8.25F);
+            label6.Location = new Point(5, 162);
             label6.Name = "label6";
-            label6.Size = new Size(84, 19);
+            label6.Size = new Size(68, 13);
             label6.TabIndex = 12;
             label6.Text = "TRANSPOR :";
             // 
             // txt_transport_id
             // 
             txt_transport_id.Enabled = false;
-            txt_transport_id.Location = new Point(106, 195);
+            txt_transport_id.Font = new Font("Segoe UI", 8.25F);
+            txt_transport_id.Location = new Point(84, 156);
             txt_transport_id.Margin = new Padding(3, 4, 3, 4);
             txt_transport_id.Name = "txt_transport_id";
             txt_transport_id.ReadOnly = true;
-            txt_transport_id.Size = new Size(38, 26);
+            txt_transport_id.Size = new Size(38, 22);
             txt_transport_id.TabIndex = 13;
             // 
             // bot_transporte
@@ -493,11 +503,12 @@ namespace Ritrama2025.Forms
             bot_transporte.FlatAppearance.MouseDownBackColor = Color.FromArgb(70, 140, 25);
             bot_transporte.FlatAppearance.MouseOverBackColor = Color.FromArgb(150, 210, 80);
             bot_transporte.FlatStyle = FlatStyle.Flat;
+            bot_transporte.Font = new Font("Segoe UI", 8.25F);
             bot_transporte.ForeColor = Color.White;
-            bot_transporte.Location = new Point(435, 196);
+            bot_transporte.Location = new Point(412, 153);
             bot_transporte.Margin = new Padding(3, 4, 3, 4);
             bot_transporte.Name = "bot_transporte";
-            bot_transporte.Size = new Size(45, 29);
+            bot_transporte.Size = new Size(25, 25);
             bot_transporte.TabIndex = 14;
             bot_transporte.Text = "...";
             bot_transporte.UseVisualStyleBackColor = false;
@@ -511,11 +522,12 @@ namespace Ritrama2025.Forms
             bot_chofer.FlatAppearance.MouseDownBackColor = Color.FromArgb(70, 140, 25);
             bot_chofer.FlatAppearance.MouseOverBackColor = Color.FromArgb(150, 210, 80);
             bot_chofer.FlatStyle = FlatStyle.Flat;
+            bot_chofer.Font = new Font("Segoe UI", 8.25F);
             bot_chofer.ForeColor = Color.White;
-            bot_chofer.Location = new Point(434, 233);
+            bot_chofer.Location = new Point(412, 180);
             bot_chofer.Margin = new Padding(3, 4, 3, 4);
             bot_chofer.Name = "bot_chofer";
-            bot_chofer.Size = new Size(45, 29);
+            bot_chofer.Size = new Size(25, 25);
             bot_chofer.TabIndex = 17;
             bot_chofer.Text = "...";
             bot_chofer.UseVisualStyleBackColor = false;
@@ -524,19 +536,21 @@ namespace Ritrama2025.Forms
             // txt_chofer_id
             // 
             txt_chofer_id.Enabled = false;
-            txt_chofer_id.Location = new Point(106, 231);
+            txt_chofer_id.Font = new Font("Segoe UI", 8.25F);
+            txt_chofer_id.Location = new Point(84, 181);
             txt_chofer_id.Margin = new Padding(3, 4, 3, 4);
             txt_chofer_id.Name = "txt_chofer_id";
             txt_chofer_id.ReadOnly = true;
-            txt_chofer_id.Size = new Size(38, 26);
+            txt_chofer_id.Size = new Size(38, 22);
             txt_chofer_id.TabIndex = 16;
             // 
             // label7
             // 
             label7.AutoSize = true;
-            label7.Location = new Point(18, 233);
+            label7.Font = new Font("Segoe UI", 8.25F);
+            label7.Location = new Point(6, 184);
             label7.Name = "label7";
-            label7.Size = new Size(68, 19);
+            label7.Size = new Size(56, 13);
             label7.TabIndex = 15;
             label7.Text = "CHOFER :";
             // 
@@ -548,11 +562,12 @@ namespace Ritrama2025.Forms
             bot_camion.FlatAppearance.MouseDownBackColor = Color.FromArgb(70, 140, 25);
             bot_camion.FlatAppearance.MouseOverBackColor = Color.FromArgb(150, 210, 80);
             bot_camion.FlatStyle = FlatStyle.Flat;
+            bot_camion.Font = new Font("Segoe UI", 8.25F);
             bot_camion.ForeColor = Color.White;
-            bot_camion.Location = new Point(435, 269);
+            bot_camion.Location = new Point(412, 207);
             bot_camion.Margin = new Padding(3, 4, 3, 4);
             bot_camion.Name = "bot_camion";
-            bot_camion.Size = new Size(45, 29);
+            bot_camion.Size = new Size(25, 25);
             bot_camion.TabIndex = 20;
             bot_camion.Text = "...";
             bot_camion.UseVisualStyleBackColor = false;
@@ -561,40 +576,44 @@ namespace Ritrama2025.Forms
             // txt_camion_id
             // 
             txt_camion_id.Enabled = false;
-            txt_camion_id.Location = new Point(106, 267);
+            txt_camion_id.Font = new Font("Segoe UI", 8.25F);
+            txt_camion_id.Location = new Point(84, 206);
             txt_camion_id.Margin = new Padding(3, 4, 3, 4);
             txt_camion_id.Name = "txt_camion_id";
             txt_camion_id.ReadOnly = true;
-            txt_camion_id.Size = new Size(38, 26);
+            txt_camion_id.Size = new Size(38, 22);
             txt_camion_id.TabIndex = 19;
             // 
             // label8
             // 
             label8.AutoSize = true;
-            label8.Location = new Point(16, 270);
+            label8.Font = new Font("Segoe UI", 8.25F);
+            label8.Location = new Point(5, 209);
             label8.Name = "label8";
-            label8.Size = new Size(72, 19);
+            label8.Size = new Size(57, 13);
             label8.TabIndex = 18;
             label8.Text = "CAMION :";
             // 
             // txt_vend_id
             // 
             txt_vend_id.Enabled = false;
-            txt_vend_id.Location = new Point(489, 195);
+            txt_vend_id.Font = new Font("Segoe UI", 8.25F);
+            txt_vend_id.Location = new Point(489, 164);
             txt_vend_id.Margin = new Padding(3, 4, 3, 4);
             txt_vend_id.Name = "txt_vend_id";
             txt_vend_id.ReadOnly = true;
-            txt_vend_id.Size = new Size(59, 26);
+            txt_vend_id.Size = new Size(59, 22);
             txt_vend_id.TabIndex = 22;
             // 
             // txt_vendorname
             // 
             txt_vendorname.Enabled = false;
-            txt_vendorname.Location = new Point(554, 196);
+            txt_vendorname.Font = new Font("Segoe UI", 8.25F);
+            txt_vendorname.Location = new Point(554, 165);
             txt_vendorname.Margin = new Padding(3, 4, 3, 4);
             txt_vendorname.Name = "txt_vendorname";
             txt_vendorname.ReadOnly = true;
-            txt_vendorname.Size = new Size(371, 26);
+            txt_vendorname.Size = new Size(371, 22);
             txt_vendorname.TabIndex = 24;
             // 
             // bot_buscar_vendor
@@ -606,10 +625,10 @@ namespace Ritrama2025.Forms
             bot_buscar_vendor.FlatAppearance.MouseOverBackColor = Color.FromArgb(150, 210, 80);
             bot_buscar_vendor.FlatStyle = FlatStyle.Flat;
             bot_buscar_vendor.ForeColor = Color.White;
-            bot_buscar_vendor.Location = new Point(930, 198);
+            bot_buscar_vendor.Location = new Point(932, 167);
             bot_buscar_vendor.Margin = new Padding(3, 4, 3, 4);
             bot_buscar_vendor.Name = "bot_buscar_vendor";
-            bot_buscar_vendor.Size = new Size(45, 29);
+            bot_buscar_vendor.Size = new Size(25, 25);
             bot_buscar_vendor.TabIndex = 25;
             bot_buscar_vendor.Text = "...";
             bot_buscar_vendor.UseVisualStyleBackColor = false;
@@ -618,45 +637,50 @@ namespace Ritrama2025.Forms
             // label11
             // 
             label11.AutoSize = true;
-            label11.Location = new Point(489, 233);
+            label11.Font = new Font("Segoe UI", 8.25F);
+            label11.Location = new Point(489, 190);
             label11.Name = "label11";
-            label11.Size = new Size(137, 19);
+            label11.Size = new Size(109, 13);
             label11.TabIndex = 26;
             label11.Text = "TIPO DE EMBALAJE :";
             // 
             // txt_orden_trabajo
             // 
-            txt_orden_trabajo.Location = new Point(615, 341);
+            txt_orden_trabajo.Font = new Font("Segoe UI", 8.25F);
+            txt_orden_trabajo.Location = new Point(612, 275);
             txt_orden_trabajo.Margin = new Padding(3, 4, 3, 4);
             txt_orden_trabajo.Name = "txt_orden_trabajo";
             txt_orden_trabajo.ReadOnly = true;
-            txt_orden_trabajo.Size = new Size(311, 26);
+            txt_orden_trabajo.Size = new Size(97, 22);
             txt_orden_trabajo.TabIndex = 29;
             // 
             // label12
             // 
             label12.AutoSize = true;
-            label12.Location = new Point(507, 312);
+            label12.Font = new Font("Segoe UI", 8.25F);
+            label12.Location = new Point(507, 249);
             label12.Name = "label12";
-            label12.Size = new Size(145, 19);
+            label12.Size = new Size(118, 13);
             label12.TabIndex = 28;
             label12.Text = "ORDEN DE TRABAJO :";
             // 
             // txt_orden_compra
             // 
-            txt_orden_compra.Location = new Point(615, 375);
+            txt_orden_compra.Font = new Font("Segoe UI", 8.25F);
+            txt_orden_compra.Location = new Point(840, 275);
             txt_orden_compra.Margin = new Padding(3, 4, 3, 4);
             txt_orden_compra.Name = "txt_orden_compra";
             txt_orden_compra.ReadOnly = true;
-            txt_orden_compra.Size = new Size(311, 26);
+            txt_orden_compra.Size = new Size(97, 22);
             txt_orden_compra.TabIndex = 31;
             // 
             // label13
             // 
             label13.AutoSize = true;
-            label13.Location = new Point(462, 378);
+            label13.Font = new Font("Segoe UI", 8.25F);
+            label13.Location = new Point(720, 278);
             label13.Name = "label13";
-            label13.Size = new Size(141, 19);
+            label13.Size = new Size(114, 13);
             label13.TabIndex = 30;
             label13.Text = "ORDEN DE COMPRA:";
             label13.Click += label13_Click;
@@ -664,9 +688,10 @@ namespace Ritrama2025.Forms
             // label14
             // 
             label14.AutoSize = true;
-            label14.Location = new Point(491, 285);
+            label14.Font = new Font("Segoe UI", 8.25F);
+            label14.Location = new Point(491, 228);
             label14.Name = "label14";
-            label14.Size = new Size(112, 19);
+            label14.Size = new Size(88, 13);
             label14.TabIndex = 32;
             label14.Text = "TIPO DE VENTA :";
             // 
@@ -680,7 +705,7 @@ namespace Ritrama2025.Forms
             bot_picking.FlatStyle = FlatStyle.Flat;
             bot_picking.ForeColor = Color.White;
             bot_picking.Image = (Image)resources.GetObject("bot_picking.Image");
-            bot_picking.Location = new Point(11, 364);
+            bot_picking.Location = new Point(8, 266);
             bot_picking.Margin = new Padding(3, 4, 3, 4);
             bot_picking.Name = "bot_picking";
             bot_picking.Size = new Size(416, 47);
@@ -694,11 +719,11 @@ namespace Ritrama2025.Forms
             // 
             tabControl1.Controls.Add(tabPage1);
             tabControl1.Controls.Add(tabPage2);
-            tabControl1.Location = new Point(12, 419);
+            tabControl1.Location = new Point(8, 321);
             tabControl1.Margin = new Padding(3, 4, 3, 4);
             tabControl1.Name = "tabControl1";
             tabControl1.SelectedIndex = 0;
-            tabControl1.Size = new Size(983, 187);
+            tabControl1.Size = new Size(962, 187);
             tabControl1.TabIndex = 35;
             // 
             // tabPage1
@@ -709,7 +734,7 @@ namespace Ritrama2025.Forms
             tabPage1.Margin = new Padding(3, 4, 3, 4);
             tabPage1.Name = "tabPage1";
             tabPage1.Padding = new Padding(3, 4, 3, 4);
-            tabPage1.Size = new Size(975, 155);
+            tabPage1.Size = new Size(954, 155);
             tabPage1.TabIndex = 0;
             tabPage1.Text = "Renglones";
             // 
@@ -718,29 +743,29 @@ namespace Ritrama2025.Forms
             grid_items.AllowUserToAddRows = false;
             grid_items.AllowUserToDeleteRows = false;
             grid_items.AllowUserToResizeRows = false;
-            dataGridViewCellStyle16.BackColor = Color.FromArgb(225, 240, 210);
-            grid_items.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle16;
+            dataGridViewCellStyle1.BackColor = Color.FromArgb(225, 240, 210);
+            grid_items.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle1;
             grid_items.BackgroundColor = Color.White;
             grid_items.BorderStyle = BorderStyle.None;
             grid_items.CellBorderStyle = DataGridViewCellBorderStyle.SingleVertical;
             grid_items.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
-            dataGridViewCellStyle17.Alignment = DataGridViewContentAlignment.MiddleLeft;
-            dataGridViewCellStyle17.BackColor = Color.FromArgb(110, 190, 40);
-            dataGridViewCellStyle17.Font = new Font("Segoe UI", 10.18868F);
-            dataGridViewCellStyle17.ForeColor = Color.White;
-            dataGridViewCellStyle17.SelectionBackColor = Color.FromArgb(110, 190, 40);
-            dataGridViewCellStyle17.SelectionForeColor = Color.White;
-            dataGridViewCellStyle17.WrapMode = DataGridViewTriState.True;
-            grid_items.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle17;
+            dataGridViewCellStyle2.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle2.BackColor = Color.FromArgb(110, 190, 40);
+            dataGridViewCellStyle2.Font = new Font("Segoe UI", 10.18868F);
+            dataGridViewCellStyle2.ForeColor = Color.White;
+            dataGridViewCellStyle2.SelectionBackColor = Color.FromArgb(110, 190, 40);
+            dataGridViewCellStyle2.SelectionForeColor = Color.White;
+            dataGridViewCellStyle2.WrapMode = DataGridViewTriState.True;
+            grid_items.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle2;
             grid_items.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
-            dataGridViewCellStyle18.Alignment = DataGridViewContentAlignment.MiddleLeft;
-            dataGridViewCellStyle18.BackColor = Color.White;
-            dataGridViewCellStyle18.Font = new Font("Segoe UI", 10.18868F);
-            dataGridViewCellStyle18.ForeColor = Color.FromArgb(48, 48, 48);
-            dataGridViewCellStyle18.SelectionBackColor = Color.FromArgb(110, 190, 40);
-            dataGridViewCellStyle18.SelectionForeColor = Color.White;
-            dataGridViewCellStyle18.WrapMode = DataGridViewTriState.False;
-            grid_items.DefaultCellStyle = dataGridViewCellStyle18;
+            dataGridViewCellStyle3.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle3.BackColor = Color.White;
+            dataGridViewCellStyle3.Font = new Font("Segoe UI", 8.25F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            dataGridViewCellStyle3.ForeColor = Color.FromArgb(48, 48, 48);
+            dataGridViewCellStyle3.SelectionBackColor = Color.FromArgb(110, 190, 40);
+            dataGridViewCellStyle3.SelectionForeColor = Color.White;
+            dataGridViewCellStyle3.WrapMode = DataGridViewTriState.False;
+            grid_items.DefaultCellStyle = dataGridViewCellStyle3;
             grid_items.EnableHeadersVisualStyles = false;
             grid_items.GridColor = Color.FromArgb(225, 225, 225);
             grid_items.Location = new Point(7, 7);
@@ -748,17 +773,17 @@ namespace Ritrama2025.Forms
             grid_items.Name = "grid_items";
             grid_items.ReadOnly = true;
             grid_items.RowHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
-            dataGridViewCellStyle19.Alignment = DataGridViewContentAlignment.MiddleLeft;
-            dataGridViewCellStyle19.BackColor = Color.FromArgb(225, 240, 210);
-            dataGridViewCellStyle19.Font = new Font("Segoe UI", 10.18868F);
-            dataGridViewCellStyle19.ForeColor = Color.FromArgb(48, 48, 48);
-            dataGridViewCellStyle19.SelectionBackColor = Color.FromArgb(110, 190, 40);
-            dataGridViewCellStyle19.SelectionForeColor = Color.White;
-            dataGridViewCellStyle19.WrapMode = DataGridViewTriState.True;
-            grid_items.RowHeadersDefaultCellStyle = dataGridViewCellStyle19;
+            dataGridViewCellStyle4.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle4.BackColor = Color.FromArgb(225, 240, 210);
+            dataGridViewCellStyle4.Font = new Font("Segoe UI", 10.18868F);
+            dataGridViewCellStyle4.ForeColor = Color.FromArgb(48, 48, 48);
+            dataGridViewCellStyle4.SelectionBackColor = Color.FromArgb(110, 190, 40);
+            dataGridViewCellStyle4.SelectionForeColor = Color.White;
+            dataGridViewCellStyle4.WrapMode = DataGridViewTriState.True;
+            grid_items.RowHeadersDefaultCellStyle = dataGridViewCellStyle4;
             grid_items.RowHeadersWidth = 38;
-            dataGridViewCellStyle20.BackColor = Color.White;
-            grid_items.RowsDefaultCellStyle = dataGridViewCellStyle20;
+            dataGridViewCellStyle5.BackColor = Color.White;
+            grid_items.RowsDefaultCellStyle = dataGridViewCellStyle5;
             grid_items.Size = new Size(1019, 133);
             grid_items.TabIndex = 0;
             grid_items.CellEndEdit += Grid_items_CellEndEdit;
@@ -767,40 +792,40 @@ namespace Ritrama2025.Forms
             // 
             tabPage2.BackColor = Color.White;
             tabPage2.Controls.Add(grid_rc);
-            tabPage2.Location = new Point(4, 28);
+            tabPage2.Location = new Point(4, 26);
             tabPage2.Margin = new Padding(3, 4, 3, 4);
             tabPage2.Name = "tabPage2";
             tabPage2.Padding = new Padding(3, 4, 3, 4);
-            tabPage2.Size = new Size(975, 97);
+            tabPage2.Size = new Size(954, 157);
             tabPage2.TabIndex = 1;
             tabPage2.Text = "Rollos Cortados";
             // 
             // grid_rc
             // 
             grid_rc.AllowUserToAddRows = false;
-            dataGridViewCellStyle21.BackColor = Color.FromArgb(225, 240, 210);
-            grid_rc.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle21;
+            dataGridViewCellStyle6.BackColor = Color.FromArgb(225, 240, 210);
+            grid_rc.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle6;
             grid_rc.BackgroundColor = Color.White;
             grid_rc.BorderStyle = BorderStyle.None;
             grid_rc.CellBorderStyle = DataGridViewCellBorderStyle.SingleVertical;
             grid_rc.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
-            dataGridViewCellStyle22.Alignment = DataGridViewContentAlignment.MiddleLeft;
-            dataGridViewCellStyle22.BackColor = Color.FromArgb(110, 190, 40);
-            dataGridViewCellStyle22.Font = new Font("Segoe UI", 10.18868F);
-            dataGridViewCellStyle22.ForeColor = Color.White;
-            dataGridViewCellStyle22.SelectionBackColor = Color.FromArgb(110, 190, 40);
-            dataGridViewCellStyle22.SelectionForeColor = Color.White;
-            dataGridViewCellStyle22.WrapMode = DataGridViewTriState.True;
-            grid_rc.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle22;
+            dataGridViewCellStyle7.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle7.BackColor = Color.FromArgb(110, 190, 40);
+            dataGridViewCellStyle7.Font = new Font("Segoe UI", 10.18868F);
+            dataGridViewCellStyle7.ForeColor = Color.White;
+            dataGridViewCellStyle7.SelectionBackColor = Color.FromArgb(110, 190, 40);
+            dataGridViewCellStyle7.SelectionForeColor = Color.White;
+            dataGridViewCellStyle7.WrapMode = DataGridViewTriState.True;
+            grid_rc.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle7;
             grid_rc.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
-            dataGridViewCellStyle23.Alignment = DataGridViewContentAlignment.MiddleLeft;
-            dataGridViewCellStyle23.BackColor = Color.White;
-            dataGridViewCellStyle23.Font = new Font("Segoe UI", 10.18868F);
-            dataGridViewCellStyle23.ForeColor = Color.FromArgb(48, 48, 48);
-            dataGridViewCellStyle23.SelectionBackColor = Color.FromArgb(110, 190, 40);
-            dataGridViewCellStyle23.SelectionForeColor = Color.White;
-            dataGridViewCellStyle23.WrapMode = DataGridViewTriState.False;
-            grid_rc.DefaultCellStyle = dataGridViewCellStyle23;
+            dataGridViewCellStyle8.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle8.BackColor = Color.White;
+            dataGridViewCellStyle8.Font = new Font("Segoe UI", 10.18868F);
+            dataGridViewCellStyle8.ForeColor = Color.FromArgb(48, 48, 48);
+            dataGridViewCellStyle8.SelectionBackColor = Color.FromArgb(110, 190, 40);
+            dataGridViewCellStyle8.SelectionForeColor = Color.White;
+            dataGridViewCellStyle8.WrapMode = DataGridViewTriState.False;
+            grid_rc.DefaultCellStyle = dataGridViewCellStyle8;
             grid_rc.EnableHeadersVisualStyles = false;
             grid_rc.GridColor = Color.FromArgb(225, 225, 225);
             grid_rc.Location = new Point(7, 7);
@@ -808,17 +833,17 @@ namespace Ritrama2025.Forms
             grid_rc.Name = "grid_rc";
             grid_rc.ReadOnly = true;
             grid_rc.RowHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
-            dataGridViewCellStyle24.Alignment = DataGridViewContentAlignment.MiddleLeft;
-            dataGridViewCellStyle24.BackColor = Color.FromArgb(225, 240, 210);
-            dataGridViewCellStyle24.Font = new Font("Segoe UI", 10.18868F);
-            dataGridViewCellStyle24.ForeColor = Color.FromArgb(48, 48, 48);
-            dataGridViewCellStyle24.SelectionBackColor = Color.FromArgb(110, 190, 40);
-            dataGridViewCellStyle24.SelectionForeColor = Color.White;
-            dataGridViewCellStyle24.WrapMode = DataGridViewTriState.True;
-            grid_rc.RowHeadersDefaultCellStyle = dataGridViewCellStyle24;
+            dataGridViewCellStyle9.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle9.BackColor = Color.FromArgb(225, 240, 210);
+            dataGridViewCellStyle9.Font = new Font("Segoe UI", 10.18868F);
+            dataGridViewCellStyle9.ForeColor = Color.FromArgb(48, 48, 48);
+            dataGridViewCellStyle9.SelectionBackColor = Color.FromArgb(110, 190, 40);
+            dataGridViewCellStyle9.SelectionForeColor = Color.White;
+            dataGridViewCellStyle9.WrapMode = DataGridViewTriState.True;
+            grid_rc.RowHeadersDefaultCellStyle = dataGridViewCellStyle9;
             grid_rc.RowHeadersWidth = 45;
-            dataGridViewCellStyle25.BackColor = Color.White;
-            grid_rc.RowsDefaultCellStyle = dataGridViewCellStyle25;
+            dataGridViewCellStyle10.BackColor = Color.White;
+            grid_rc.RowsDefaultCellStyle = dataGridViewCellStyle10;
             grid_rc.Size = new Size(1215, 288);
             grid_rc.TabIndex = 0;
             // 
@@ -826,49 +851,48 @@ namespace Ritrama2025.Forms
             // 
             grid_detalle_paletas.AllowUserToAddRows = false;
             grid_detalle_paletas.AllowUserToResizeRows = false;
-            dataGridViewCellStyle26.BackColor = Color.FromArgb(225, 240, 210);
-            grid_detalle_paletas.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle26;
+            dataGridViewCellStyle11.BackColor = Color.FromArgb(225, 240, 210);
+            grid_detalle_paletas.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle11;
             grid_detalle_paletas.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.AllCells;
             grid_detalle_paletas.BackgroundColor = Color.White;
-            grid_detalle_paletas.BorderStyle = BorderStyle.None;
             grid_detalle_paletas.CellBorderStyle = DataGridViewCellBorderStyle.SingleVertical;
             grid_detalle_paletas.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
-            dataGridViewCellStyle27.Alignment = DataGridViewContentAlignment.MiddleLeft;
-            dataGridViewCellStyle27.BackColor = Color.FromArgb(110, 190, 40);
-            dataGridViewCellStyle27.Font = new Font("Segoe UI", 10.18868F);
-            dataGridViewCellStyle27.ForeColor = Color.White;
-            dataGridViewCellStyle27.SelectionBackColor = Color.FromArgb(110, 190, 40);
-            dataGridViewCellStyle27.SelectionForeColor = Color.White;
-            dataGridViewCellStyle27.WrapMode = DataGridViewTriState.True;
-            grid_detalle_paletas.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle27;
+            dataGridViewCellStyle12.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle12.BackColor = Color.FromArgb(110, 190, 40);
+            dataGridViewCellStyle12.Font = new Font("Segoe UI", 10.18868F);
+            dataGridViewCellStyle12.ForeColor = Color.White;
+            dataGridViewCellStyle12.SelectionBackColor = Color.FromArgb(110, 190, 40);
+            dataGridViewCellStyle12.SelectionForeColor = Color.White;
+            dataGridViewCellStyle12.WrapMode = DataGridViewTriState.True;
+            grid_detalle_paletas.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle12;
             grid_detalle_paletas.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
-            dataGridViewCellStyle28.Alignment = DataGridViewContentAlignment.MiddleLeft;
-            dataGridViewCellStyle28.BackColor = Color.White;
-            dataGridViewCellStyle28.Font = new Font("Segoe UI", 10.18868F);
-            dataGridViewCellStyle28.ForeColor = Color.FromArgb(48, 48, 48);
-            dataGridViewCellStyle28.SelectionBackColor = Color.FromArgb(110, 190, 40);
-            dataGridViewCellStyle28.SelectionForeColor = Color.White;
-            dataGridViewCellStyle28.WrapMode = DataGridViewTriState.False;
-            grid_detalle_paletas.DefaultCellStyle = dataGridViewCellStyle28;
+            dataGridViewCellStyle13.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle13.BackColor = Color.White;
+            dataGridViewCellStyle13.Font = new Font("Segoe UI", 10.18868F);
+            dataGridViewCellStyle13.ForeColor = Color.FromArgb(48, 48, 48);
+            dataGridViewCellStyle13.SelectionBackColor = Color.FromArgb(110, 190, 40);
+            dataGridViewCellStyle13.SelectionForeColor = Color.White;
+            dataGridViewCellStyle13.WrapMode = DataGridViewTriState.False;
+            grid_detalle_paletas.DefaultCellStyle = dataGridViewCellStyle13;
             grid_detalle_paletas.EnableHeadersVisualStyles = false;
             grid_detalle_paletas.GridColor = Color.FromArgb(225, 225, 225);
-            grid_detalle_paletas.Location = new Point(5, 685);
+            grid_detalle_paletas.Location = new Point(29, 566);
             grid_detalle_paletas.Margin = new Padding(3, 4, 3, 4);
             grid_detalle_paletas.Name = "grid_detalle_paletas";
             grid_detalle_paletas.ReadOnly = true;
             grid_detalle_paletas.RowHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
-            dataGridViewCellStyle29.Alignment = DataGridViewContentAlignment.MiddleLeft;
-            dataGridViewCellStyle29.BackColor = Color.FromArgb(225, 240, 210);
-            dataGridViewCellStyle29.Font = new Font("Segoe UI", 10.18868F);
-            dataGridViewCellStyle29.ForeColor = Color.FromArgb(48, 48, 48);
-            dataGridViewCellStyle29.SelectionBackColor = Color.FromArgb(110, 190, 40);
-            dataGridViewCellStyle29.SelectionForeColor = Color.White;
-            dataGridViewCellStyle29.WrapMode = DataGridViewTriState.True;
-            grid_detalle_paletas.RowHeadersDefaultCellStyle = dataGridViewCellStyle29;
+            dataGridViewCellStyle14.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle14.BackColor = Color.FromArgb(225, 240, 210);
+            dataGridViewCellStyle14.Font = new Font("Segoe UI", 10.18868F);
+            dataGridViewCellStyle14.ForeColor = Color.FromArgb(48, 48, 48);
+            dataGridViewCellStyle14.SelectionBackColor = Color.FromArgb(110, 190, 40);
+            dataGridViewCellStyle14.SelectionForeColor = Color.White;
+            dataGridViewCellStyle14.WrapMode = DataGridViewTriState.True;
+            grid_detalle_paletas.RowHeadersDefaultCellStyle = dataGridViewCellStyle14;
             grid_detalle_paletas.RowHeadersWidth = 45;
-            dataGridViewCellStyle30.BackColor = Color.White;
-            grid_detalle_paletas.RowsDefaultCellStyle = dataGridViewCellStyle30;
-            grid_detalle_paletas.Size = new Size(538, 152);
+            dataGridViewCellStyle15.BackColor = Color.White;
+            grid_detalle_paletas.RowsDefaultCellStyle = dataGridViewCellStyle15;
+            grid_detalle_paletas.Size = new Size(436, 57);
             grid_detalle_paletas.TabIndex = 36;
             grid_detalle_paletas.CellClick += Grid_detalle_paletas_CellClick;
             grid_detalle_paletas.CellEndEdit += Grid_detalle_paletas_CellEndEdit;
@@ -877,7 +901,7 @@ namespace Ritrama2025.Forms
             // label15
             // 
             label15.AutoSize = true;
-            label15.Location = new Point(8, 662);
+            label15.Location = new Point(12, 513);
             label15.Name = "label15";
             label15.Size = new Size(114, 19);
             label15.TabIndex = 37;
@@ -894,7 +918,7 @@ namespace Ritrama2025.Forms
             bot_add_palet.ForeColor = Color.White;
             bot_add_palet.Image = (Image)resources.GetObject("bot_add_palet.Image");
             bot_add_palet.ImageAlign = ContentAlignment.MiddleLeft;
-            bot_add_palet.Location = new Point(549, 699);
+            bot_add_palet.Location = new Point(480, 567);
             bot_add_palet.Margin = new Padding(3, 4, 3, 4);
             bot_add_palet.Name = "bot_add_palet";
             bot_add_palet.Size = new Size(98, 46);
@@ -914,7 +938,7 @@ namespace Ritrama2025.Forms
             bot_delete_palet.FlatStyle = FlatStyle.Flat;
             bot_delete_palet.ForeColor = Color.White;
             bot_delete_palet.Image = Properties.Resources.multiply_32px;
-            bot_delete_palet.Location = new Point(549, 753);
+            bot_delete_palet.Location = new Point(481, 621);
             bot_delete_palet.Margin = new Padding(3, 4, 3, 4);
             bot_delete_palet.Name = "bot_delete_palet";
             bot_delete_palet.Size = new Size(98, 46);
@@ -926,61 +950,67 @@ namespace Ritrama2025.Forms
             // label16
             // 
             label16.AutoSize = true;
+            label16.Font = new Font("Segoe UI", 8.25F, FontStyle.Regular, GraphicsUnit.Point, 0);
             label16.Location = new Point(561, 661);
             label16.Name = "label16";
-            label16.Size = new Size(65, 19);
+            label16.Size = new Size(55, 13);
             label16.TabIndex = 41;
             label16.Text = "Acciones:";
             // 
             // txt_subtotal
             // 
-            txt_subtotal.Location = new Point(774, 658);
+            txt_subtotal.Font = new Font("Segoe UI", 8.25F);
+            txt_subtotal.Location = new Point(746, 541);
             txt_subtotal.Margin = new Padding(3, 4, 3, 4);
             txt_subtotal.Name = "txt_subtotal";
             txt_subtotal.ReadOnly = true;
-            txt_subtotal.Size = new Size(217, 26);
+            txt_subtotal.Size = new Size(217, 22);
             txt_subtotal.TabIndex = 43;
             // 
             // txt_itbis
             // 
-            txt_itbis.Location = new Point(774, 694);
+            txt_itbis.Font = new Font("Segoe UI", 8.25F);
+            txt_itbis.Location = new Point(746, 566);
             txt_itbis.Margin = new Padding(3, 4, 3, 4);
             txt_itbis.Name = "txt_itbis";
             txt_itbis.ReadOnly = true;
-            txt_itbis.Size = new Size(217, 26);
+            txt_itbis.Size = new Size(217, 22);
             txt_itbis.TabIndex = 44;
             // 
             // txt_totalmonto
             // 
-            txt_totalmonto.Location = new Point(774, 731);
+            txt_totalmonto.Font = new Font("Segoe UI", 8.25F);
+            txt_totalmonto.Location = new Point(746, 591);
             txt_totalmonto.Margin = new Padding(3, 4, 3, 4);
             txt_totalmonto.Name = "txt_totalmonto";
             txt_totalmonto.ReadOnly = true;
-            txt_totalmonto.Size = new Size(217, 26);
+            txt_totalmonto.Size = new Size(217, 22);
             txt_totalmonto.TabIndex = 45;
             // 
             // label17
             // 
             label17.AutoSize = true;
-            label17.Location = new Point(680, 626);
+            label17.Font = new Font("Segoe UI", 8.25F);
+            label17.Location = new Point(645, 519);
             label17.Name = "label17";
-            label17.Size = new Size(85, 19);
+            label17.Size = new Size(67, 13);
             label17.TabIndex = 46;
             label17.Text = "SUB-TOTAL :";
             // 
             // txt_porc_itbis
             // 
-            txt_porc_itbis.Location = new Point(720, 694);
+            txt_porc_itbis.Font = new Font("Segoe UI", 8.25F);
+            txt_porc_itbis.Location = new Point(695, 541);
             txt_porc_itbis.Margin = new Padding(3, 4, 3, 4);
             txt_porc_itbis.Name = "txt_porc_itbis";
             txt_porc_itbis.ReadOnly = true;
-            txt_porc_itbis.Size = new Size(49, 26);
+            txt_porc_itbis.Size = new Size(49, 22);
             txt_porc_itbis.TabIndex = 47;
             // 
             // label18
             // 
             label18.AutoSize = true;
-            label18.Location = new Point(667, 665);
+            label18.Location = new Point(645, 544);
             label18.Name = "label18";
             label18.Size = new Size(42, 19);
             label18.TabIndex = 48;
@@ -989,9 +1019,10 @@ namespace Ritrama2025.Forms
             // label19
             // 
             label19.AutoSize = true;
-            label19.Location = new Point(710, 699);
+            label19.Font = new Font("Segoe UI", 8.25F);
+            label19.Location = new Point(670, 594);
             label19.Name = "label19";
-            label19.Size = new Size(54, 19);
+            label19.Size = new Size(42, 13);
             label19.TabIndex = 49;
             label19.Text = "TOTAL :";
             // 
@@ -999,7 +1030,7 @@ namespace Ritrama2025.Forms
             // 
             chk_impuesto.AutoSize = true;
             chk_impuesto.Enabled = false;
-            chk_impuesto.Location = new Point(8, 844);
+            chk_impuesto.Location = new Point(29, 634);
             chk_impuesto.Margin = new Padding(3, 4, 3, 4);
             chk_impuesto.Name = "chk_impuesto";
             chk_impuesto.Size = new Size(108, 23);
@@ -1008,7 +1039,7 @@ namespace Ritrama2025.Forms
             // 
             // txt_palet_kilo_neto
             // 
-            txt_palet_kilo_neto.Location = new Point(409, 855);
+            txt_palet_kilo_neto.Location = new Point(333, 648);
             txt_palet_kilo_neto.Margin = new Padding(3, 4, 3, 4);
             txt_palet_kilo_neto.Name = "txt_palet_kilo_neto";
             txt_palet_kilo_neto.ReadOnly = true;
@@ -1017,7 +1048,7 @@ namespace Ritrama2025.Forms
             // 
             // txt_palet_kilo_bruto
             // 
-            txt_palet_kilo_bruto.Location = new Point(480, 856);
+            txt_palet_kilo_bruto.Location = new Point(404, 649);
             txt_palet_kilo_bruto.Margin = new Padding(3, 4, 3, 4);
             txt_palet_kilo_bruto.Name = "txt_palet_kilo_bruto";
             txt_palet_kilo_bruto.ReadOnly = true;
@@ -1026,62 +1057,68 @@ namespace Ritrama2025.Forms
             // 
             // txt_cant_total
             // 
-            txt_cant_total.Location = new Point(294, 633);
+            txt_cant_total.Font = new Font("Segoe UI", 8.25F);
+            txt_cant_total.Location = new Point(302, 536);
             txt_cant_total.Margin = new Padding(3, 4, 3, 4);
             txt_cant_total.Name = "txt_cant_total";
             txt_cant_total.ReadOnly = true;
-            txt_cant_total.Size = new Size(63, 26);
+            txt_cant_total.Size = new Size(63, 22);
             txt_cant_total.TabIndex = 53;
             // 
             // txt_msi_total
             // 
-            txt_msi_total.Location = new Point(522, 633);
+            txt_msi_total.Font = new Font("Segoe UI", 8.25F);
+            txt_msi_total.Location = new Point(528, 536);
             txt_msi_total.Margin = new Padding(3, 4, 3, 4);
             txt_msi_total.Name = "txt_msi_total";
             txt_msi_total.ReadOnly = true;
-            txt_msi_total.Size = new Size(78, 26);
+            txt_msi_total.Size = new Size(78, 22);
             txt_msi_total.TabIndex = 54;
             // 
             // txt_pie_total
             // 
-            txt_pie_total.Location = new Point(767, 623);
+            txt_pie_total.Font = new Font("Segoe UI", 8.25F);
+            txt_pie_total.Location = new Point(744, 514);
             txt_pie_total.Margin = new Padding(3, 4, 3, 4);
             txt_pie_total.Name = "txt_pie_total";
             txt_pie_total.ReadOnly = true;
-            txt_pie_total.Size = new Size(90, 26);
+            txt_pie_total.Size = new Size(90, 22);
             txt_pie_total.TabIndex = 55;
             // 
             // txt_kilos_total
             // 
-            txt_kilos_total.Location = new Point(917, 623);
+            txt_kilos_total.Font = new Font("Segoe UI", 8.25F);
+            txt_kilos_total.Location = new Point(889, 514);
             txt_kilos_total.Margin = new Padding(3, 4, 3, 4);
             txt_kilos_total.Name = "txt_kilos_total";
             txt_kilos_total.ReadOnly = true;
-            txt_kilos_total.Size = new Size(74, 26);
+            txt_kilos_total.Size = new Size(74, 22);
             txt_kilos_total.TabIndex = 56;
             // 
             // label20
             // 
             label20.AutoSize = true;
-            label20.Location = new Point(294, 610);
+            label20.Font = new Font("Segoe UI", 8.25F);
+            label20.Location = new Point(302, 513);
             label20.Name = "label20";
-            label20.Size = new Size(55, 19);
+            label20.Size = new Size(45, 13);
             label20.TabIndex = 57;
             label20.Text = "T. Cant:";
             // 
             // label21
             // 
             label21.AutoSize = true;
-            label21.Location = new Point(522, 610);
+            label21.Font = new Font("Segoe UI", 8.25F);
+            label21.Location = new Point(528, 513);
             label21.Name = "label21";
-            label21.Size = new Size(48, 19);
+            label21.Size = new Size(39, 13);
             label21.TabIndex = 58;
             label21.Text = "T. Msi:";
             // 
             // label24
             // 
             label24.AutoSize = true;
-            label24.Location = new Point(409, 837);
+            label24.Location = new Point(333, 630);
             label24.Name = "label24";
             label24.Size = new Size(56, 19);
             label24.TabIndex = 61;
@@ -1090,7 +1127,7 @@ namespace Ritrama2025.Forms
             // label25
             // 
             label25.AutoSize = true;
-            label25.Location = new Point(480, 837);
+            label25.Location = new Point(404, 630);
             label25.Name = "label25";
             label25.Size = new Size(60, 19);
             label25.TabIndex = 62;
@@ -1099,7 +1136,7 @@ namespace Ritrama2025.Forms
             // pictureBox1
             // 
             pictureBox1.Image = Properties.Resources.LOGO;
-            pictureBox1.Location = new Point(670, 763);
+            pictureBox1.Location = new Point(645, 622);
             pictureBox1.Name = "pictureBox1";
             pictureBox1.Size = new Size(321, 74);
             pictureBox1.SizeMode = PictureBoxSizeMode.CenterImage;
@@ -1109,51 +1146,56 @@ namespace Ritrama2025.Forms
             // txt_chofer_name
             // 
             txt_chofer_name.Enabled = false;
-            txt_chofer_name.Location = new Point(150, 231);
+            txt_chofer_name.Font = new Font("Segoe UI", 8.25F);
+            txt_chofer_name.Location = new Point(128, 181);
             txt_chofer_name.Margin = new Padding(3, 4, 3, 4);
             txt_chofer_name.Name = "txt_chofer_name";
             txt_chofer_name.ReadOnly = true;
-            txt_chofer_name.Size = new Size(278, 26);
+            txt_chofer_name.Size = new Size(278, 22);
             txt_chofer_name.TabIndex = 64;
             // 
             // txt_transport_name
             // 
             txt_transport_name.Enabled = false;
-            txt_transport_name.Location = new Point(150, 196);
+            txt_transport_name.Font = new Font("Segoe UI", 8.25F);
+            txt_transport_name.Location = new Point(128, 156);
             txt_transport_name.Margin = new Padding(3, 4, 3, 4);
             txt_transport_name.Name = "txt_transport_name";
             txt_transport_name.ReadOnly = true;
-            txt_transport_name.Size = new Size(279, 26);
+            txt_transport_name.Size = new Size(279, 22);
             txt_transport_name.TabIndex = 65;
             // 
             // txt_camion_name
             // 
             txt_camion_name.Enabled = false;
-            txt_camion_name.Location = new Point(150, 267);
+            txt_camion_name.Font = new Font("Segoe UI", 8.25F);
+            txt_camion_name.Location = new Point(128, 206);
             txt_camion_name.Margin = new Padding(3, 4, 3, 4);
             txt_camion_name.Name = "txt_camion_name";
             txt_camion_name.ReadOnly = true;
-            txt_camion_name.Size = new Size(279, 26);
+            txt_camion_name.Size = new Size(279, 22);
             txt_camion_name.TabIndex = 66;
             // 
             // cbo_embalaje
             // 
             cbo_embalaje.Enabled = false;
+            cbo_embalaje.Font = new Font("Segoe UI", 8.25F);
             cbo_embalaje.FormattingEnabled = true;
             cbo_embalaje.Items.AddRange(new object[] { "Wrapping", "Tarima", "Palet", "Tarima + Palet" });
-            cbo_embalaje.Location = new Point(489, 256);
+            cbo_embalaje.Location = new Point(489, 205);
             cbo_embalaje.Name = "cbo_embalaje";
-            cbo_embalaje.Size = new Size(437, 27);
+            cbo_embalaje.Size = new Size(437, 21);
             cbo_embalaje.TabIndex = 67;
             // 
             // cbo_tipoVenta
             // 
             cbo_tipoVenta.Enabled = false;
+            cbo_tipoVenta.Font = new Font("Segoe UI", 8.25F);
             cbo_tipoVenta.FormattingEnabled = true;
             cbo_tipoVenta.Items.AddRange(new object[] { "Venta Local", "Traspaso", "Importaci�n", "Otros" });
-            cbo_tipoVenta.Location = new Point(489, 307);
+            cbo_tipoVenta.Location = new Point(489, 244);
             cbo_tipoVenta.Name = "cbo_tipoVenta";
-            cbo_tipoVenta.Size = new Size(437, 27);
+            cbo_tipoVenta.Size = new Size(437, 21);
             cbo_tipoVenta.TabIndex = 68;
             // 
             // button1
@@ -1165,10 +1207,10 @@ namespace Ritrama2025.Forms
             button1.FlatAppearance.MouseOverBackColor = Color.FromArgb(150, 210, 80);
             button1.FlatStyle = FlatStyle.Flat;
             button1.ForeColor = Color.White;
-            button1.Location = new Point(932, 260);
+            button1.Location = new Point(932, 202);
             button1.Margin = new Padding(3, 4, 3, 4);
             button1.Name = "button1";
-            button1.Size = new Size(45, 29);
+            button1.Size = new Size(25, 25);
             button1.TabIndex = 69;
             button1.Text = "...";
             button1.UseVisualStyleBackColor = false;
@@ -1182,10 +1224,10 @@ namespace Ritrama2025.Forms
             button2.FlatAppearance.MouseOverBackColor = Color.FromArgb(150, 210, 80);
             button2.FlatStyle = FlatStyle.Flat;
             button2.ForeColor = Color.White;
-            button2.Location = new Point(930, 302);
+            button2.Location = new Point(930, 239);
             button2.Margin = new Padding(3, 4, 3, 4);
             button2.Name = "button2";
-            button2.Size = new Size(45, 29);
+            button2.Size = new Size(25, 25);
             button2.TabIndex = 70;
             button2.Text = "...";
             button2.UseVisualStyleBackColor = false;
@@ -1241,9 +1283,10 @@ namespace Ritrama2025.Forms
             // label3
             // 
             label3.AutoSize = true;
-            label3.Location = new Point(489, 173);
+            label3.Font = new Font("Segoe UI", 8.25F);
+            label3.Location = new Point(489, 146);
             label3.Name = "label3";
-            label3.Size = new Size(162, 19);
+            label3.Size = new Size(130, 13);
             label3.TabIndex = 72;
             label3.Text = "DATOS DEL VENDEDOR :";
             // 
@@ -1254,9 +1297,10 @@ namespace Ritrama2025.Forms
             btn_buscar_orden.FlatAppearance.MouseDownBackColor = Color.FromArgb(70, 140, 25);
             btn_buscar_orden.FlatAppearance.MouseOverBackColor = Color.FromArgb(150, 210, 80);
             btn_buscar_orden.FlatStyle = FlatStyle.Flat;
+            btn_buscar_orden.Font = new Font("Segoe UI", 8.25F, FontStyle.Regular, GraphicsUnit.Point, 0);
             btn_buscar_orden.ForeColor = Color.White;
             btn_buscar_orden.ImeMode = ImeMode.NoControl;
-            btn_buscar_orden.Location = new Point(102, 124);
+            btn_buscar_orden.Location = new Point(94, 126);
             btn_buscar_orden.Margin = new Padding(3, 2, 3, 2);
             btn_buscar_orden.Name = "btn_buscar_orden";
             btn_buscar_orden.Size = new Size(38, 26);
@@ -1268,17 +1312,20 @@ namespace Ritrama2025.Forms
             // label9
             // 
             label9.AutoSize = true;
-            label9.Location = new Point(459, 344);
+            label9.Font = new Font("Segoe UI", 8.25F);
+            label9.Location = new Point(491, 278);
             label9.Name = "label9";
-            label9.Size = new Size(141, 19);
+            label9.Size = new Size(115, 13);
             label9.TabIndex = 119;
             label9.Text = "ORDEN DE TRABAJO:";
             // 
             // FrmDespacho
             // 
             AutoScaleMode = AutoScaleMode.None;
+            AutoScroll = true;
+            AutoScrollMinSize = new Size(1000, 900);
             BackColor = Color.White;
-            ClientSize = new Size(1000, 888);
+            ClientSize = new Size(1320, 680);
             Controls.Add(label9);
             Controls.Add(btn_buscar_orden);
             Controls.Add(label3);
