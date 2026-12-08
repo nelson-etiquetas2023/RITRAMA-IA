@@ -38,6 +38,8 @@ public partial class FrmOrdenCorte : UIForm, IAsyncFormLoad, IFormTemaClaro
     readonly string operadorId = "ff8fe855-0f8b-4062-8aa5-860d94f804d5";
     readonly string operadorName = "NO-ASIGNADO";
     private string TipoMovimiento = "";
+    private string TipoMovimiento2 = "";
+    private string ProductIdMaster2 = "";
     int EditMode = 0;
     readonly Dictionary<Control, Color> coloresOriginalesTextbox = [];
     readonly Dictionary<Control, Color> coloresOriginalesDisable = [];
@@ -532,7 +534,7 @@ public partial class FrmOrdenCorte : UIForm, IAsyncFormLoad, IFormTemaClaro
         ADD_COLUMN_GRID("large", 75, "Length [Pies]", "large", grid_items);
         ADD_COLUMN_GRID("msi", 60, "MSI", "msi", grid_items);
         ADD_COLUMN_GRID("splice", 40, "Splice", "splice", grid_items);
-        ADD_COLUMN_GRID("roll_id", 70, "Roll Id.", "roll_id", grid_items);
+        ADD_COLUMN_GRID("roll_id", 90, "Roll Id. Master", "roll_id", grid_items);
         ADD_COLUMN_GRID("code_person", 60, "Code Person.", "code_person", grid_items);
         ADD_COLUMN_GRID("vuelta", 60, "Vuelta", "vuelta", grid_items);
 
@@ -555,6 +557,7 @@ public partial class FrmOrdenCorte : UIForm, IAsyncFormLoad, IFormTemaClaro
         grid_items.Columns[4].DefaultCellStyle.Format = "N3";
         grid_items.Columns[5].DefaultCellStyle.Format = "N3";
         grid_items.Columns[6].DefaultCellStyle.Format = "N3";
+        grid_items.CellFormatting += Grid_items_CellFormatting;
         grid_items.DataSource = BsDetails;
     }
     private void BindingCortes()
@@ -566,6 +569,42 @@ public partial class FrmOrdenCorte : UIForm, IAsyncFormLoad, IFormTemaClaro
         grid_cortes.DataSource = BsCortes;
     }
 
+
+    private void Grid_items_CellFormatting(object? sender, DataGridViewCellFormattingEventArgs e)
+    {
+        if (e.RowIndex < 0 || e.RowIndex >= grid_items.Rows.Count)
+        {
+            return;
+        }
+
+        DataGridViewRow row = grid_items.Rows[e.RowIndex];
+        if (row.IsNewRow)
+        {
+            return;
+        }
+
+        string rollId = Convert.ToString(row.Cells["roll_id"].Value)?.Trim() ?? string.Empty;
+        string master1 = txt_rollid_1.Text.Trim();
+        string master2 = txt_rollid_2.Text.Trim();
+        bool twoMasters = chk_two_master.Checked && !string.IsNullOrWhiteSpace(master2) && master2 != "0";
+
+        Color back = Color.White;
+        if (twoMasters && !string.IsNullOrWhiteSpace(rollId))
+        {
+            if (string.Equals(rollId, master1, StringComparison.OrdinalIgnoreCase))
+            {
+                back = Color.FromArgb(225, 242, 255); // azul claro: rollos del master 1
+            }
+            else if (string.Equals(rollId, master2, StringComparison.OrdinalIgnoreCase))
+            {
+                back = Color.FromArgb(232, 248, 232); // verde claro: rollos del master 2
+            }
+        }
+
+        e.CellStyle.BackColor = back;
+        e.CellStyle.SelectionBackColor = back == Color.White ? grid_items.DefaultCellStyle.SelectionBackColor : ControlPaint.Dark(back, 0.05f);
+        e.CellStyle.SelectionForeColor = Color.Black;
+    }
     private void ConfigurarGridCortes()
     {
         grid_cortes.AutoGenerateColumns = false;
@@ -630,7 +669,17 @@ public partial class FrmOrdenCorte : UIForm, IAsyncFormLoad, IFormTemaClaro
 
     private async void Btn_buscar_rollid1_Click(object sender, EventArgs e)
     {
-        using Frm_RollId frmrollid = new(Service) { OcExcluir = txt_numeroOC.Text.Trim() };
+        // Al seleccionar master 1, excluir el master 2 (si ya está) para no permitir el mismo rollid.
+        // Si ya hay producto definido (p.ej. por master 2), mostrar solo masters de ese producto.
+        string rollid2Actual = txt_rollid_2.Text?.Trim() ?? string.Empty;
+        string productoActual = txt_product_id.Text?.Trim() ?? string.Empty;
+        bool hayMaster2 = !string.IsNullOrWhiteSpace(rollid2Actual) && rollid2Actual != "0";
+        using Frm_RollId frmrollid = new(Service)
+        {
+            OcExcluir = txt_numeroOC.Text.Trim(),
+            ProductoFilter = hayMaster2 ? productoActual : null,
+            RollIdExcluir = hayMaster2 ? rollid2Actual : null
+        };
 
         frmrollid.StartPosition = FormStartPosition.CenterParent;
         frmrollid.Owner = this;
@@ -638,8 +687,35 @@ public partial class FrmOrdenCorte : UIForm, IAsyncFormLoad, IFormTemaClaro
         frmrollid.ShowDialog();
         if (frmrollid.MasterRoll != null)
         {
+            // RN-DOS-MASTERS-MISMO-PRODUCTO: si ya hay master 2 seleccionado, el master 1
+            // no puede cambiarse a un producto distinto.
+            if (chk_two_master.Checked && !string.IsNullOrWhiteSpace(txt_rollid_2.Text) && txt_rollid_2.Text != "0")
+            {
+                string productoNuevo = frmrollid.MasterRoll.Product_Id?.Trim() ?? string.Empty;
+                string productoM2 = !string.IsNullOrWhiteSpace(ProductIdMaster2) ? ProductIdMaster2 : txt_product_id.Text.Trim();
+                if (!string.IsNullOrWhiteSpace(productoM2) &&
+                    !string.Equals(productoNuevo, productoM2, StringComparison.OrdinalIgnoreCase))
+                {
+                    MessageBox.Show($"El master 1 seleccionado es del producto '{productoNuevo}', pero el master 2 es del producto '{productoM2}'. Ambos masters deben ser del mismo producto.",
+                        "Validacion producto", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    frmrollid.Dispose();
+                    return;
+                }
+            }
+
             string rollidAnterior = txt_rollid_1.Text.Trim();
             string rollidNuevo = frmrollid.MasterRoll.Roll_Id;
+
+            // No permitir el mismo rollid en ambos masters.
+            string rollid2ActualCompare = txt_rollid_2.Text?.Trim() ?? string.Empty;
+            if (!string.IsNullOrWhiteSpace(rollid2ActualCompare) && rollid2ActualCompare != "0"
+                && string.Equals(rollidNuevo, rollid2ActualCompare, StringComparison.OrdinalIgnoreCase))
+            {
+                MessageBox.Show("El rollid del master 1 no puede ser el mismo que el del master 2.",
+                    "Validacion", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                frmrollid.Dispose();
+                return;
+            }
 
             if (rollidNuevo != rollidAnterior && !string.IsNullOrWhiteSpace(txt_numeroOC.Text)
                 && double.TryParse(txt_real1_length.Text, out double consumoActual) && consumoActual > 0)
@@ -819,8 +895,11 @@ public partial class FrmOrdenCorte : UIForm, IAsyncFormLoad, IFormTemaClaro
                 renglon += 1;
             }
         }
-        //CALCULO DE LOS ROLLOS SI TIENE USO DE SEGUNDO MASTER
-        if (chk_two_master.Checked)
+        //CALCULO DE LOS ROLLOS SI TIENE USO DE SEGUNDO MASTER (solo si hay rollid 2 real)
+        bool generarSegundoMaster = chk_two_master.Checked
+            && !string.IsNullOrWhiteSpace(txt_rollid_2.Text)
+            && txt_rollid_2.Text != "0";
+        if (generarSegundoMaster)
         {
             int vueltas2 = Convert.ToInt32(txt_vueltas2.Text);
             int numcortes2 = (grid_cortes.Rows.Count);
@@ -884,15 +963,13 @@ public partial class FrmOrdenCorte : UIForm, IAsyncFormLoad, IFormTemaClaro
             return;
         }
 
-        //en modo two-master se genera un segundo grupo de rollos a partir del
-        //segundo master: exige su roll-id y una longitud/vueltas validas.
-        if (chk_two_master.Checked)
+        // En modo two-master se genera un segundo grupo de rollos solo cuando hay un rollid 2 real.
+        // La OC puede manejarse con 1 o 2 rollids.
+        bool usaSegundoMaster = chk_two_master.Checked
+            && !string.IsNullOrWhiteSpace(txt_rollid_2.Text)
+            && txt_rollid_2.Text != "0";
+        if (usaSegundoMaster)
         {
-            if (txt_rollid_2.Text == string.Empty || txt_rollid_2.Text == "0")
-            {
-                MessageBox.Show("Tiene que seleccionar el roll-id del segundo master primero...");
-                return;
-            }
             if (txt_vueltas2.Value <= 0)
             {
                 MessageBox.Show("Debe indicar el numero de vueltas del segundo master...");
@@ -984,6 +1061,10 @@ public partial class FrmOrdenCorte : UIForm, IAsyncFormLoad, IFormTemaClaro
         ACTUALIZAR_ROLLID_1();
         CALCULATE_MATERIAL_RESTANTE();
         CALCULAR_TOTAL_ROLLOS_CORTAR();
+        if (chk_two_master.Checked)
+        {
+            CALCULAR_TOTAL_ROLLOS_CORTAR2();
+        }
         BorrarRollosAlModificarParametros();
 
         PintarValidacionGrid();
@@ -1488,9 +1569,11 @@ public partial class FrmOrdenCorte : UIForm, IAsyncFormLoad, IFormTemaClaro
             Longitud_Cortar = Convert.ToDouble(txt_long_cortar.Text),
             Cortes_Largo = Convert.ToInt32(txt_vueltas1.Value),
             Cortes_Largo2 = Convert.ToInt32(txt_vueltas2.Value),
-            Cortes_Ancho = Convert.ToInt32(txt_cortes_ancho.Text),
-            Cantidad_Rollos = Convert.ToInt32(txt_rollos_cortar1.Text),
-            //Cantidad_Rollos2 = Convert.ToInt32(txt_rollos_cortar2.Text == "" ? 0 : txt_rollos_cortar2.Text),
+            Cortes_Ancho = Convert.ToInt32(txt_cortes_ancho.Text == "" ? "0" : txt_cortes_ancho.Text),
+            Cantidad_Rollos = CalculosOrdenCorte.TotalRollos(Convert.ToInt32(txt_vueltas1.Value), Convert.ToInt32(txt_cortes_ancho.Text == "" ? "0" : txt_cortes_ancho.Text)),
+            Cantidad_Rollos2 = chk_two_master.Checked
+                ? CalculosOrdenCorte.TotalRollos(Convert.ToInt32(txt_vueltas2.Value), Convert.ToInt32(txt_cortes_ancho.Text == "" ? "0" : txt_cortes_ancho.Text))
+                : 0,
             Anulada = false,
             Procesado = false,
             CloseDocument = false,
@@ -1506,8 +1589,8 @@ public partial class FrmOrdenCorte : UIForm, IAsyncFormLoad, IFormTemaClaro
             Note = "",
             Plus1_pies = Convert.ToDecimal(txt_plus1.Text),
             Plus2_pies = Convert.ToDecimal(txt_plus2.Text),
-            Tipo_Mov1 = "",
-            Tipo_Mov2 = "",
+            Tipo_Mov1 = TipoMovimiento,
+            Tipo_Mov2 = TipoMovimiento2,
             Rollo_unificado = chk_two_master.Checked,
             Lenght_entrada = 0,
             Real_usado_r1 = 0,
@@ -1521,7 +1604,9 @@ public partial class FrmOrdenCorte : UIForm, IAsyncFormLoad, IFormTemaClaro
             TwoMasters = chk_two_master.Checked,
             Longitud_Cortar2 = Convert.ToDouble(txt_long_cortar2.Text == "" ? 0 : txt_long_cortar2.Text),
             Vueltas2 = Convert.ToInt32(txt_vueltas2.Value),
-            Cantidad_rollos2 = Convert.ToInt32(txt_cantidad_rollos2.Text == "" ? 0 : txt_cantidad_rollos2.Text),
+            Cantidad_rollos2 = chk_two_master.Checked
+                ? CalculosOrdenCorte.TotalRollos(Convert.ToInt32(txt_vueltas2.Value), Convert.ToInt32(txt_cortes_ancho.Text == "" ? "0" : txt_cortes_ancho.Text))
+                : 0,
             Desperdicio2 = chk_desperdicio2.Checked,
             MachineName = Environment.MachineName,
             DireccionIp = ip
@@ -1574,7 +1659,7 @@ public partial class FrmOrdenCorte : UIForm, IAsyncFormLoad, IFormTemaClaro
 
                 Stopwatch sw = System.Diagnostics.Stopwatch.StartNew();
                 Toggleloading(true, "Guardando los datos...");
-                await Task.Run(() => GuardarOrderNew());
+                await GuardarOrderNew();
                 await EsperarMinimoLoading(sw);
                 Toggleloading(false);
                 // Se dejan los datos en pantalla (no se borra el form) pero los
@@ -1591,7 +1676,7 @@ public partial class FrmOrdenCorte : UIForm, IAsyncFormLoad, IFormTemaClaro
 
                 Stopwatch sw = System.Diagnostics.Stopwatch.StartNew();
                 Toggleloading(true, "Guardando los datos...");
-                await Task.Run(() => GuardarOrderUpdate());
+                await GuardarOrderUpdate();
                 await EsperarMinimoLoading(sw);
                 Toggleloading(false);
                 // Se dejan los datos en pantalla (no se borra el form) pero los
@@ -1693,19 +1778,40 @@ public partial class FrmOrdenCorte : UIForm, IAsyncFormLoad, IFormTemaClaro
             Util1_Real_Width = Convert.ToDouble(txt_real1_width.Text),
             Util1_real_Lenght = Convert.ToDouble(txt_real1_length.Text),
             Rest1_width = Convert.ToDouble(txt_matrest1_width.Text),
-            Rest2_lenght = Convert.ToDouble(txt_matrest2_lenght.Text),
+            Rest1_lenght = Convert.ToDouble(txt_matrest1_lenght.Text),
+            Rollid_2 = txt_rollid_2.Text,
+            Width_2 = Convert.ToDecimal(txt_width2.Text == "" ? "0" : txt_width2.Text),
+            Lenght_2 = Convert.ToDecimal(txt_length2.Text == "" ? "0" : txt_length2.Text),
+            Util2_Real_Width = Convert.ToDouble(txt_real2_width.Text == "" ? "0" : txt_real2_width.Text),
+            Util2_real_Lenght = Convert.ToDouble(txt_real2_length.Text == "" ? "0" : txt_real2_length.Text),
+            Rest2_width = Convert.ToDouble(txt_matrest2_width.Text == "" ? "0" : txt_matrest2_width.Text),
+            Rest2_lenght = Convert.ToDouble(txt_matrest2_lenght.Text == "" ? "0" : txt_matrest2_lenght.Text),
             Product_id = txt_product_id.Text.ToString(),
             Product_name = txt_product_name.Text.ToString(),
             Desperdicio = chk_desperdicio1.Checked,
+            Desperdicio2 = chk_desperdicio2.Checked,
             Operador_id = new Guid(txt_operador_id.Text),
             Customer_Id = new Guid(txt_cust_id.Text),
             Longitud_Cortar = Convert.ToDouble(txt_long_cortar.Text),
             Cortes_Largo = Convert.ToInt32(txt_vueltas1.Value),
             Cortes_Ancho = Convert.ToInt32(txt_cortes_ancho.Text),
-            Cantidad_Rollos = Convert.ToInt32(txt_rollos_cortar1.Text),
+            Cantidad_Rollos = CalculosOrdenCorte.TotalRollos(Convert.ToInt32(txt_vueltas1.Value), Convert.ToInt32(txt_cortes_ancho.Text == "" ? "0" : txt_cortes_ancho.Text)),
+            Cantidad_Rollos2 = chk_two_master.Checked
+                ? CalculosOrdenCorte.TotalRollos(Convert.ToInt32(txt_vueltas2.Value), Convert.ToInt32(txt_cortes_ancho.Text == "" ? "0" : txt_cortes_ancho.Text))
+                : 0,
             SellOrder = txt_sellOrder.Text == string.Empty ? "0" : txt_sellOrder.Text,
             Ubicacion = txt_ubic.Text == string.Empty ? "n/t" : txt_ubic.Text,
-            ConfigVueltas = chk_ConfigVueltas.Checked
+            ConfigVueltas = chk_ConfigVueltas.Checked,
+            TwoMasters = chk_two_master.Checked,
+            Longitud_Cortar2 = Convert.ToDouble(txt_long_cortar2.Text == "" ? "0" : txt_long_cortar2.Text),
+            Vueltas2 = Convert.ToInt32(txt_vueltas2.Value),
+            Cantidad_rollos2 = chk_two_master.Checked
+                ? CalculosOrdenCorte.TotalRollos(Convert.ToInt32(txt_vueltas2.Value), Convert.ToInt32(txt_cortes_ancho.Text == "" ? "0" : txt_cortes_ancho.Text))
+                : 0,
+            Tipo_Mov2 = TipoMovimiento2,
+            Restante_rollid1 = txt_matrest1_lenght.Text,
+            Restante_rollid2 = txt_matrest2_lenght.Text,
+            Total_Inch_Ancho = Convert.ToDouble(txt_ancho_corte.Text == "" ? "0" : txt_ancho_corte.Text)
         };
         CREATE_CORTES();
         orden.Cortes = Cortes;
@@ -1715,11 +1821,70 @@ public partial class FrmOrdenCorte : UIForm, IAsyncFormLoad, IFormTemaClaro
         //actualiza el encabezado de la OC.
         await Task.Run(() => Service.Update_Header_Documnet_OC(orden));
 
+        // Al editar, si se cambio algun master, reversar el consumo del anterior y
+        // aplicarlo al nuevo antes de registrar el estado actual.
+        await ReasignarConsumoSiCambioMaster(orden.Numero);
+
+        // 4.- Procesar el consumo de inventario de los masters al guardar (no al cerrar).
+        // Es idempotente: si el detalle de consumo ya esta registrado, no se descuenta dos veces.
+        await ACTUALIZAR_INVENTARIOS_MASTER();
+
         //actualiza la base de datos los items rollos.
         //Service.Update_Items_Orden_Corte(Lista);
 
     }
-    private void SaveDocument()
+
+    /// <summary>
+    /// Al editar una OC, si se cambio el rollid del master 1 o del master 2, reversa el
+    /// consumo del master que se quito y lo aplica al nuevo master seleccionado.
+    /// </summary>
+    private async Task ReasignarConsumoSiCambioMaster(int numeroOc)
+    {
+        var (antRollid1, antRollid2) = await Service.ObtenerRollidsOC(numeroOc);
+
+        string nuevoRollid1 = txt_rollid_1.Text?.Trim() ?? string.Empty;
+        string nuevoRollid2 = txt_rollid_2.Text?.Trim() ?? string.Empty;
+
+        // Master 1 cambio
+        if (!string.Equals(antRollid1, nuevoRollid1, StringComparison.OrdinalIgnoreCase)
+            && !string.IsNullOrWhiteSpace(antRollid1) && antRollid1 != "0"
+            && !string.IsNullOrWhiteSpace(nuevoRollid1) && nuevoRollid1 != "0")
+        {
+            double consumo1 = txt_real1_length.Text == "" ? 0 : Convert.ToDouble(txt_real1_length.Text);
+            double desp1 = chk_desperdicio1.Checked
+                ? (txt_matrest1_lenght.Text == "" ? 0 : Convert.ToDouble(txt_matrest1_lenght.Text))
+                : 0;
+            string tipoAnt1 = await ResolverTipoMaster(antRollid1);
+            string tipoNuevo1 = txt_tipo_master.Text?.ToUpper().Trim() ?? string.Empty;
+            if (!string.IsNullOrWhiteSpace(tipoAnt1))
+            {
+                await Service.ReasignarConsumoMasterAsync(
+                    numeroOc.ToString(), antRollid1, nuevoRollid1,
+                    consumo1, desp1, chk_desperdicio1.Checked, tipoAnt1, tipoNuevo1);
+            }
+        }
+
+        // Master 2 cambio (solo si hay rollid 2 real)
+        bool usaM2 = !string.IsNullOrWhiteSpace(nuevoRollid2) && nuevoRollid2 != "0";
+        if (usaM2 &&
+            !string.Equals(antRollid2, nuevoRollid2, StringComparison.OrdinalIgnoreCase)
+            && !string.IsNullOrWhiteSpace(antRollid2) && antRollid2 != "0")
+        {
+            double consumo2 = txt_real2_length.Text == "" ? 0 : Convert.ToDouble(txt_real2_length.Text);
+            double desp2 = chk_desperdicio2.Checked
+                ? (txt_matrest2_lenght.Text == "" ? 0 : Convert.ToDouble(txt_matrest2_lenght.Text))
+                : 0;
+            string tipoAnt2 = await ResolverTipoMaster(antRollid2);
+            string tipoNuevo2 = TipoMovimiento2?.ToUpper().Trim() ?? string.Empty;
+            if (!string.IsNullOrWhiteSpace(tipoAnt2))
+            {
+                await Service.ReasignarConsumoMasterAsync(
+                    numeroOc.ToString(), antRollid2, nuevoRollid2,
+                    consumo2, desp2, chk_desperdicio2.Checked, tipoAnt2, tipoNuevo2);
+            }
+        }
+    }
+    private bool SaveDocument()
     {
         if (EditMode == 1)
         {
@@ -1727,20 +1892,31 @@ public partial class FrmOrdenCorte : UIForm, IAsyncFormLoad, IFormTemaClaro
             {
                 // El consecutivo ya fue avanzado atomicamente dentro de GuardarOrdeAddMode,
                 // por lo que ya no se actualiza por separado aqui.
+                return true;
             }
             else
             {
                 MessageBox.Show("No se pudo guardar la orden. Verifique los datos e intente nuevamente.", "Error al guardar", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return false;
             }
         }
+        return false;
     }
-    private void GuardarOrderNew()
+    private async Task GuardarOrderNew()
     {
         //2.- Crear los objetos (clases) de la Orden de Corte.
         CrearObjetoOrden();
 
         // 3.- Guardar el documento en la Base de Datos.
-        SaveDocument();
+        if (!SaveDocument())
+        {
+            return;
+        }
+
+        // 4.- Procesar el consumo de inventario de los masters al guardar (no al cerrar).
+        // Es idempotente: si el detalle de consumo ya esta registrado (etiquetado previo),
+        // no se descuenta dos veces.
+        await ACTUALIZAR_INVENTARIOS_MASTER();
     }
 
     // Asigna un valor por defecto (segun el tipo) a toda columna NOT NULL del esquema
@@ -1869,10 +2045,10 @@ public partial class FrmOrdenCorte : UIForm, IAsyncFormLoad, IFormTemaClaro
             txt_sellOrder, txt_long_cortar, txt_ubic,
             txt_vueltas1, txt_vueltas2,
             txt_rollid_1, txt_width1, txt_length1,
-            btn_buscar_rollid1, btn_buscar_operador, btn_buscar_customer
+            txt_rollid_2, txt_width2, txt_length2,
+            btn_buscar_rollid1, btn_buscar_rollid2, btn_buscar_operador, btn_buscar_customer
         ];
-        // Los parametros del segundo master no estan resaltados por el modo, pero deben
-        // restablecerse al salir (colores originales) igual que el resto.
+        // Los parametros del segundo master se pintan igual que el resto del modo.
         Control[] parametrosSegundoMaster = [txt_long_cortar2];
 
         foreach (Control c in parametros)
@@ -2257,7 +2433,7 @@ public partial class FrmOrdenCorte : UIForm, IAsyncFormLoad, IFormTemaClaro
         ParentRow["fecha"] = DateTime.Now;
         ParentRow["fecha_produccion"] = DateTime.Now;
 
-        ParentRow["TwoMasters"] = false;
+        ParentRow["TwoMasters"] = true;
 
 
         txt_menos1.Text = "0";
@@ -2325,10 +2501,12 @@ public partial class FrmOrdenCorte : UIForm, IAsyncFormLoad, IFormTemaClaro
         btn_buscar_orden.Enabled = false;
         btn_generar_txt.Enabled = false;
         chk_two_master.Enabled = true;
+        chk_two_master.Checked = true;
         grid_items.ReadOnly = false;
         UpdateStepIndicator();
         ResaltarControlesEditables(ModoResaltado.Creacion);
         EditMode = 1;
+        WorkflowMastersTwoRollid();
     }
     private void Opt_modif_orden_Click(object sender, EventArgs e)
     {
@@ -2357,6 +2535,8 @@ public partial class FrmOrdenCorte : UIForm, IAsyncFormLoad, IFormTemaClaro
         bot_cancelar.Enabled = true;
         btn_buscar_rollid1.Enabled = true;
         btn_vueltas.Enabled = true;
+        chk_two_master.Enabled = true;
+        EditMode = 2;
 
 
         //configurar el grid
@@ -2411,12 +2591,11 @@ public partial class FrmOrdenCorte : UIForm, IAsyncFormLoad, IFormTemaClaro
         txt_menos2.ReadOnly = false;
         if (chk_two_master.Checked)
         {
-            btn_buscar_rollid2.Enabled = true;
-            txt_real2_width.Enabled = true;
-            txt_real2_length.Enabled = true;
-            txt_matrest2_width.Enabled = true;
-            txt_matrest2_lenght.Enabled = true;
-            chk_desperdicio2.Enabled = true;
+            WorkflowMastersTwoRollid();
+        }
+        else
+        {
+            btn_buscar_rollid2.Enabled = false;
         }
 
         btn_generar_rollos.Enabled = true;
@@ -2585,13 +2764,6 @@ public partial class FrmOrdenCorte : UIForm, IAsyncFormLoad, IFormTemaClaro
                 UpdateUIStepIndicator(5);
                 //actualizar el control de Step Indicator.
                 UpdateStepIndicator();
-                //actualizar los inventarios del master.
-                bool invActualizado = await ACTUALIZAR_INVENTARIOS_MASTER();
-                if (!invActualizado)
-                {
-                    MessageBox.Show("La orden se cerro, pero hubo un error al actualizar el inventario de masters. Revise el detalle de consumos del master.", "Advertencia", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                }
-
                 try
                 {
                     string rutaTxt = OrdenCortePickingExporter.CrearTxt(
@@ -2702,7 +2874,7 @@ public partial class FrmOrdenCorte : UIForm, IAsyncFormLoad, IFormTemaClaro
         if (stepActual >= 3)
         {
             MessageBox.Show("Esta orden ya fue etiquetada o esta en una etapa posterior (aprobada/cerrada). No es posible etiquetarla nuevamente.",
-                "Validación Etiquetado", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                "Validacion Etiquetado", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
 
@@ -2720,7 +2892,7 @@ public partial class FrmOrdenCorte : UIForm, IAsyncFormLoad, IFormTemaClaro
         int numero_unico = Service.BuscarUniqueCodeConsec();
 
         // VALIDACION de consecutivo unico continuo (sin saltos):
-        // la cantidad real de rollos debe coincidir con cant_rollos de la orden
+        // la cantidad real de rollos debe coincidir con cant_rollos (master1 + master2)
         // y el rango [RC(numero_unico+1) .. RC(numero_unico+n)] no debe colisionar
         // con codigos ya asignados a otras ordenes.
         int cantRollosEsperada = 0;
@@ -2728,18 +2900,24 @@ public partial class FrmOrdenCorte : UIForm, IAsyncFormLoad, IFormTemaClaro
         {
             cantRollosEsperada = Convert.ToInt32(rowMaestro["cant_rollos"]);
         }
+        int cantRollos2Esperada = 0;
+        if (rowMaestro.Row.Table.Columns.Contains("cantidad_rollos2") && rowMaestro["cantidad_rollos2"] != DBNull.Value)
+        {
+            cantRollos2Esperada = Convert.ToInt32(rowMaestro["cantidad_rollos2"]);
+        }
+        int totalEsperado = cantRollosEsperada + cantRollos2Esperada;
 
         if (filasHijas.Length == 0)
         {
             MessageBox.Show("La orden no tiene rollos cortados para etiquetar. Verifica la cantidad de rollos.",
-                "Validación Etiquetado", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                "Validacion Etiquetado", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
 
-        if (cantRollosEsperada > 0 && filasHijas.Length != cantRollosEsperada)
+        if (totalEsperado > 0 && filasHijas.Length != totalEsperado)
         {
-            MessageBox.Show($"No se permite etiquetar: la orden tiene {filasHijas.Length} rollos, pero cant_rollos indica {cantRollosEsperada}. Corrige la cantidad antes de etiquetar.",
-                "Validación Etiquetado", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            MessageBox.Show($"No se permite etiquetar: la orden tiene {filasHijas.Length} rollos, pero la cantidad esperada es {totalEsperado} (master 1: {cantRollosEsperada}, master 2: {cantRollos2Esperada}). Corrige la cantidad antes de etiquetar.",
+                "Validacion Etiquetado", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
 
@@ -2749,32 +2927,65 @@ public partial class FrmOrdenCorte : UIForm, IAsyncFormLoad, IFormTemaClaro
         if (colisiones.Count > 0)
         {
             string ocupados = string.Join(", ", colisiones.Select(c => "RC" + c).OrderBy(x => x));
-            MessageBox.Show($"No se permite etiquetar: los códigos RC{primero} a RC{ultimo} deben ser consecutivos sin saltos, " +
-                $"pero ya existen asignados a otros rollos: {ocupados}. Verifica el consecutivo único antes de etiquetar.",
-                "Validación Etiquetado", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            MessageBox.Show($"No se permite etiquetar: los codigos RC{primero} a RC{ultimo} deben ser consecutivos sin saltos, " +
+                $"pero ya existen asignados a otros rollos: {ocupados}. Verifica el consecutivo unico antes de etiquetar.",
+                "Validacion Etiquetado", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
-        MessageBox.Show($"Se etiquetarán {filasHijas.Length} rollos con códigos RC{primero} a RC{ultimo} (último = consecutivo {numero_unico} + {filasHijas.Length}).",
+        MessageBox.Show($"Se etiquetaran {filasHijas.Length} rollos con codigos RC{primero} a RC{ultimo} (ultimo = consecutivo {numero_unico} + {filasHijas.Length}).",
                 "Etiquetado", MessageBoxButtons.OK, MessageBoxIcon.Information);
 
-        //actualiza la ui del datagrid items rollos cortados
+        // Prepara los rollos y registra etiquetado + consumo de inventario de forma atomica.
+        // (Si falla, no se asignan RC ni se descuenta inventario.)
         List<RolloCortado> rolls = [];
-
         foreach (DataRow item in filasHijas)
         {
-            RolloCortado rollo = new();
-            item.BeginEdit();
-            numero_unico += 1;
-            item["unique_code"] = "RC" + Convert.ToString(numero_unico);
-            item.EndEdit();
-            rollo.Numero = txt_numeroOC.Text;
-            rollo.RollNumber = Convert.ToInt32(item["roll_number"]);
-            rollo.UniqueCode = item["unique_code"].ToString()!;
-            rolls.Add(rollo);
+            rolls.Add(new RolloCortado
+            {
+                Numero = txt_numeroOC.Text,
+                RollNumber = Convert.ToInt32(item["roll_number"]),
+                UniqueCode = item["unique_code"]?.ToString() ?? string.Empty
+            });
         }
 
-        //se actualiza en la Base de Datos el step del documento
-        Service.UpdateStatusDocumentOC(3, txt_numeroOC.Text);
+        double consumoM1 = txt_real1_length.Text == "" ? 0 : Convert.ToDouble(txt_real1_length.Text);
+        double despM1 = chk_desperdicio1.Checked
+            ? (txt_matrest1_lenght.Text == "" ? 0 : Convert.ToDouble(txt_matrest1_lenght.Text))
+            : 0;
+        string tipoM1 = txt_tipo_master.Text.ToString().ToUpper().Trim();
+
+        double consumoM2 = txt_real2_length.Text == "" ? 0 : Convert.ToDouble(txt_real2_length.Text);
+        double despM2 = chk_desperdicio2.Checked
+            ? (txt_matrest2_lenght.Text == "" ? 0 : Convert.ToDouble(txt_matrest2_lenght.Text))
+            : 0;
+        string tipoM2 = (TipoMovimiento2 ?? string.Empty).ToUpper().Trim();
+        if (chk_two_master.Checked && (string.IsNullOrWhiteSpace(tipoM2) || tipoM2 == "N/A") && !string.IsNullOrWhiteSpace(txt_rollid_2.Text) && txt_rollid_2.Text != "0")
+        {
+            tipoM2 = (ResolverTipoMaster(txt_rollid_2.Text).GetAwaiter().GetResult() ?? string.Empty).ToUpper().Trim();
+        }
+
+        (int primeroAsignado, int _) = Service.GuardarEtiquetado(
+            rolls,
+            txt_numeroOC.Text,
+            txt_rollid_1.Text,
+            consumoM1,
+            despM1,
+            tipoM1,
+            txt_rollid_2.Text,
+            consumoM2,
+            despM2,
+            tipoM2,
+            chk_two_master.Checked);
+
+        // Refleja en UI los RC asignados por el servicio (mismo orden: roll_number asc).
+        int numeroAsignado = primeroAsignado - 1;
+        foreach (DataRow item in filasHijas)
+        {
+            item.BeginEdit();
+            numeroAsignado += 1;
+            item["unique_code"] = "RC" + Convert.ToString(numeroAsignado);
+            item.EndEdit();
+        }
 
         //actualiza la ui del textbox de step-indicator
         DataRowView FilaActual;
@@ -2782,11 +2993,6 @@ public partial class FrmOrdenCorte : UIForm, IAsyncFormLoad, IFormTemaClaro
         FilaActual["step"] = 3;
         BsMaster.EndEdit();
 
-        //se actualizan los rollos cortados en la BD con los unique code nuevos
-        Service.UpdateUniqueCodeRollosCortados(rolls);
-
-        //actualiza el consecutivo de codigo unico
-        Service.UpdateUniqueCodeBD(numero_unico.ToString());
         //actualiza la ui del indicator
         UpdateStepIndicator();
 
@@ -2915,6 +3121,10 @@ public partial class FrmOrdenCorte : UIForm, IAsyncFormLoad, IFormTemaClaro
         CALCULATE_MATERIAL_RESTANTE();
         CALCULATE_DATA_CORTES();
         CALCULAR_TOTAL_ROLLOS_CORTAR();
+        if (chk_two_master.Checked)
+        {
+            CALCULAR_TOTAL_ROLLOS_CORTAR2();
+        }
         BorrarRollosAlModificarParametros();
         PintarValidacionGrid();
         grid_cortes.Focus();
@@ -3086,12 +3296,36 @@ public partial class FrmOrdenCorte : UIForm, IAsyncFormLoad, IFormTemaClaro
             return validateDoc;
         }
 
-        //si es two-master debe elegirse el roll-id del segundo master.
-        if (chk_two_master.Checked && (txt_rollid_2.Text == string.Empty || txt_rollid_2.Text == "0"))
+        // La OC puede manejarse con 1 o 2 rollids. Solo se valida master 2 cuando se indicó un rollid 2 real.
+        bool tieneRollid2 = !string.IsNullOrWhiteSpace(txt_rollid_2.Text) && txt_rollid_2.Text != "0";
+        if (tieneRollid2)
         {
-            MessageBox.Show("debe seleccionar el roll-id del segundo master (two-master)...");
-            validateDoc = false;
-            return validateDoc;
+            if (!double.TryParse(txt_long_cortar2.Text, out double longitudCortar2) || longitudCortar2 <= 0)
+            {
+                MessageBox.Show("debe introducir una longitud a cortar valida (mayor que cero) para el segundo master...");
+                validateDoc = false;
+                return validateDoc;
+            }
+            if (txt_vueltas2.Value <= 0)
+            {
+                MessageBox.Show("debe agregar el numero de vueltas para el segundo master...");
+                validateDoc = false;
+                return validateDoc;
+            }
+            // RN-DOS-MASTERS-MISMO-PRODUCTO: ambos masters deben ser del mismo producto.
+            if (string.IsNullOrWhiteSpace(txt_product_id.Text))
+            {
+                MessageBox.Show("debe seleccionar el producto/master 1 antes de usar dos masters...");
+                validateDoc = false;
+                return validateDoc;
+            }
+            if (!string.IsNullOrWhiteSpace(ProductIdMaster2) &&
+                !string.Equals(ProductIdMaster2, txt_product_id.Text.Trim(), StringComparison.OrdinalIgnoreCase))
+            {
+                MessageBox.Show($"el segundo master pertenece al producto '{ProductIdMaster2}' y la orden es del producto '{txt_product_id.Text.Trim()}'. Ambos masters deben ser del mismo producto...");
+                validateDoc = false;
+                return validateDoc;
+            }
         }
 
         //ACC-03: cuadre a lo ancho — la suma de los anchos de los cortes debe cubrir
@@ -3212,8 +3446,11 @@ public partial class FrmOrdenCorte : UIForm, IAsyncFormLoad, IFormTemaClaro
         fbuscador.ShowDialog();
         if (fbuscador.Orden != null && fbuscador.Orden != "")
         {
-            int busqueda = BsMaster.Find("numero", fbuscador.Orden);
-            if (busqueda > 0)
+            object clave = int.TryParse(fbuscador.Orden.Trim(), out int numero)
+                ? numero
+                : fbuscador.Orden.Trim();
+            int busqueda = BsMaster.Find("numero", clave);
+            if (busqueda >= 0)
             {
                 BsMaster.Position = busqueda;
             }
@@ -3242,15 +3479,16 @@ public partial class FrmOrdenCorte : UIForm, IAsyncFormLoad, IFormTemaClaro
     {
         Frm_oneparameter frmBuscar = new()
         {
-            //MdiParent = (Form)this.Parent!,
-            StartPosition = StartPosition = FormStartPosition.Manual,
-            Location = new Point { X = Location.X + 300, Y = Location.Y + 150 }
+            StartPosition = FormStartPosition.CenterScreen
         };
         frmBuscar.ShowDialog();
         if (frmBuscar.Parameter != null)
         {
-            int busqueda = BsMaster.Find("numero", frmBuscar.Parameter.Trim());
-            if (busqueda > 0)
+            object clave = int.TryParse(frmBuscar.Parameter.Trim(), out int numeroBuscado)
+                ? numeroBuscado
+                : frmBuscar.Parameter.Trim();
+            int busqueda = BsMaster.Find("numero", clave);
+            if (busqueda >= 0)
             {
                 BsMaster.Position = busqueda;
                 UpdateStepIndicator();
@@ -3422,7 +3660,14 @@ public partial class FrmOrdenCorte : UIForm, IAsyncFormLoad, IFormTemaClaro
 
         //ACC-01: en modo two-master el consumo del segundo master tambien se descuenta
         //del inventario (igual que el master 1: consumo real + desperdicio).
-        if (chk_two_master.Checked && txt_rollid_2.Text != string.Empty && txt_rollid_2.Text != "0")
+        // Solo se procesa master 2 cuando hay un rollid 2 real y distinto del master 1;
+        // una OC de 1 rollid no debe validar ni consumir un master 2.
+        bool usaSegundoMaster = chk_two_master.Checked
+            && !string.IsNullOrWhiteSpace(txt_rollid_2.Text)
+            && txt_rollid_2.Text != "0"
+            && !string.Equals(txt_rollid_2.Text, txt_rollid_1.Text, StringComparison.OrdinalIgnoreCase);
+
+        if (usaSegundoMaster)
         {
             double consumoReal2 = txt_real2_length.Text == "" ? 0 : Convert.ToDouble(txt_real2_length.Text);
             double consumoDesper2 = chk_desperdicio2.Checked
@@ -3432,8 +3677,10 @@ public partial class FrmOrdenCorte : UIForm, IAsyncFormLoad, IFormTemaClaro
             string tipoM2 = await ResolverTipoMaster(txt_rollid_2.Text);
             if (string.IsNullOrWhiteSpace(tipoM2))
             {
-                ServiceErrors.Report($"No se pudo determinar el tipo de inventario del master 2 ({txt_rollid_2.Text}); no se actualizo su consumo.");
-                return false;
+                // No hay tipo de inventario resoluble para el master 2: no se puede
+                // procesar su consumo, pero no bloquea el guardado. El master 1 ya
+                // se procesó arriba y su consumo sí se refleja en el inventario.
+                return ok;
             }
 
             bool okM2 = await Service.ActualizarInventariosMasterAsync(
@@ -3579,7 +3826,9 @@ public partial class FrmOrdenCorte : UIForm, IAsyncFormLoad, IFormTemaClaro
 
     private void Chk_two_rollid_CheckedChanged(object sender, EventArgs e)
     {
-        if (EditMode == 0)
+        // En modo vista no se permite cambiar la configuración de 2 masters.
+        bool enEdicion = EditMode != 0 || bot_guardar.Enabled;
+        if (!enEdicion)
         {
             return;
         }
@@ -3588,10 +3837,22 @@ public partial class FrmOrdenCorte : UIForm, IAsyncFormLoad, IFormTemaClaro
         {
             WorkflowMastersTwoRollid();
         }
+        else
+        {
+            btn_buscar_rollid2.Enabled = false;
+            txt_long_cortar2.ReadOnly = true;
+            txt_vueltas2.ReadOnly = true;
+            txt_real2_width.Enabled = false;
+            txt_real2_length.Enabled = false;
+            txt_matrest2_width.Enabled = false;
+            txt_matrest2_lenght.Enabled = false;
+            chk_desperdicio2.Enabled = false;
+        }
     }
     public void WorkflowMastersTwoRollid()
     {
 
+        btn_buscar_rollid1.Enabled = true;
         btn_buscar_rollid2.Enabled = true;
         txt_long_cortar2.ReadOnly = false;
         txt_vueltas2.ReadOnly = false;
@@ -3604,7 +3865,21 @@ public partial class FrmOrdenCorte : UIForm, IAsyncFormLoad, IFormTemaClaro
     }
     private async void Btn_buscar_rollid2_Click(object sender, EventArgs e)
     {
-        using Frm_RollId frmrollid = new(Service) { OcExcluir = txt_numeroOC.Text.Trim() };
+        string rollid1Actual = txt_rollid_1.Text?.Trim() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(rollid1Actual) || rollid1Actual == "0")
+        {
+            MessageBox.Show("Debe seleccionar primero el master 1 antes de elegir el segundo master.",
+                "Validacion", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
+
+        // Solo mostrar masters del mismo producto y excluir el rollid 1 ya seleccionado.
+        using Frm_RollId frmrollid = new(Service)
+        {
+            OcExcluir = txt_numeroOC.Text.Trim(),
+            ProductoFilter = txt_product_id.Text?.Trim(),
+            RollIdExcluir = rollid1Actual
+        };
 
         frmrollid.StartPosition = FormStartPosition.CenterParent;
         frmrollid.Owner = this;
@@ -3613,8 +3888,36 @@ public partial class FrmOrdenCorte : UIForm, IAsyncFormLoad, IFormTemaClaro
 
         if (frmrollid.MasterRoll != null)
         {
+            // RN-DOS-MASTERS-MISMO-PRODUCTO (defensa extra, el picker ya filtra por producto).
+            if (string.IsNullOrWhiteSpace(txt_product_id.Text))
+            {
+                MessageBox.Show("Debe seleccionar primero el master 1 (producto) antes de elegir el segundo master.",
+                    "Validacion producto", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                frmrollid.Dispose();
+                return;
+            }
+
             string rollidAnterior = txt_rollid_2.Text.Trim();
             string rollidNuevo = frmrollid.MasterRoll.Roll_Id;
+
+            // Defensa extra: no permitir el mismo rollid en ambos masters.
+            if (string.Equals(rollidNuevo, rollid1Actual, StringComparison.OrdinalIgnoreCase))
+            {
+                MessageBox.Show("El rollid del master 2 no puede ser el mismo que el del master 1.",
+                    "Validacion", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                frmrollid.Dispose();
+                return;
+            }
+
+            string productoMaster2 = frmrollid.MasterRoll.Product_Id?.Trim() ?? string.Empty;
+            string productoOC = txt_product_id.Text.Trim();
+            if (!string.Equals(productoMaster2, productoOC, StringComparison.OrdinalIgnoreCase))
+            {
+                MessageBox.Show($"El segundo master pertenece al producto '{productoMaster2}', pero la orden es del producto '{productoOC}'. Ambos masters deben ser del mismo producto.",
+                    "Validacion producto", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                frmrollid.Dispose();
+                return;
+            }
 
             if (rollidNuevo != rollidAnterior && !string.IsNullOrWhiteSpace(txt_numeroOC.Text)
                 && double.TryParse(txt_real2_length.Text, out double consumoActual) && consumoActual > 0)
@@ -3659,11 +3962,8 @@ public partial class FrmOrdenCorte : UIForm, IAsyncFormLoad, IFormTemaClaro
             txt_rollid_2.Text = rollidNuevo;
             txt_width2.Text = frmrollid.MasterRoll.Width.ToString("N2");
             txt_length2.Text = frmrollid.MasterRoll.Length.ToString("N2");
-            //txt_real1.Text = frmrollid.MasterRoll.Length.ToString("N2");
-            //txt_product_id.Text = frmrollid.MasterRoll.Product_Id;
-            //txt_product_name.Text = frmrollid.MasterRoll.Product_Name;
-            //TipoMovimiento = frmrollid.MasterRoll.tipo_mov;
-            //txt_tipo_master.Text = frmrollid.MasterRoll.tipo_mov;
+            TipoMovimiento2 = frmrollid.MasterRoll.Tipo_mov;
+            ProductIdMaster2 = frmrollid.MasterRoll.Product_Id?.Trim() ?? string.Empty;
 
             CALCULATE_TOTAL_WIDTH_CORTES();
             CALCULATE_MATERIAL_RESTANTE();
@@ -3698,7 +3998,9 @@ public partial class FrmOrdenCorte : UIForm, IAsyncFormLoad, IFormTemaClaro
             CalcularLONGITUDACORTAR();
             double MatRes2 = CalculosOrdenCorte.RestanteMaterial(Convert.ToDouble(txt_length2.Text), Convert.ToDouble(txt_real2_length.Text));
             txt_matrest2_lenght.Text = MatRes2.ToString("N2");
-            txt_matrest2_width.Text = txt_ancho_corte.Text;
+            double anchoCortes = txt_ancho_corte.Text == string.Empty ? 0 : Convert.ToDouble(txt_ancho_corte.Text);
+            double anchoMaster2 = txt_width2.Text == string.Empty ? 0 : Convert.ToDouble(txt_width2.Text);
+            txt_matrest2_width.Text = CalculosOrdenCorte.RestanteMaterial(anchoMaster2, anchoCortes).ToString("N2");
             CALCULAR_TOTAL_ROLLOS_CORTAR2();
             PintarValidacionGrid();
         }

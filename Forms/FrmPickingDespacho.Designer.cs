@@ -67,7 +67,7 @@ namespace Ritrama2025.Forms
             groupBox1.Controls.Add(rad_code_unique);
             groupBox1.Controls.Add(txt_codigo);
             groupBox1.Controls.Add(label1);
-            groupBox1.Location = new Point(12, 11);
+            groupBox1.Location = new Point(12, 35);
             groupBox1.Name = "groupBox1";
             groupBox1.Size = new Size(597, 125);
             groupBox1.TabIndex = 0;
@@ -138,7 +138,7 @@ namespace Ritrama2025.Forms
             groupBox2.Controls.Add(radioButton3);
             groupBox2.Controls.Add(radioButton2);
             groupBox2.Controls.Add(RA_CORTADO);
-            groupBox2.Location = new Point(615, 11);
+            groupBox2.Location = new Point(615, 35);
             groupBox2.Name = "groupBox2";
             groupBox2.Size = new Size(159, 125);
             groupBox2.TabIndex = 1;
@@ -190,7 +190,7 @@ namespace Ritrama2025.Forms
             // 
             tabControl1.Controls.Add(tabPage1);
             tabControl1.Controls.Add(tabPage2);
-            tabControl1.Location = new Point(0, 141);
+            tabControl1.Location = new Point(0, 165);
             tabControl1.Name = "tabControl1";
             tabControl1.SelectedIndex = 0;
             tabControl1.Size = new Size(890, 420);
@@ -238,7 +238,7 @@ namespace Ritrama2025.Forms
             // BOT_DESPACHAR
             // 
             BOT_DESPACHAR.Image = Properties.Resources.DATA_DOWNLOAD48;
-            BOT_DESPACHAR.Location = new Point(892, 11);
+            BOT_DESPACHAR.Location = new Point(892, 35);
             BOT_DESPACHAR.Name = "BOT_DESPACHAR";
             BOT_DESPACHAR.Size = new Size(160, 56);
             BOT_DESPACHAR.TabIndex = 3;
@@ -249,7 +249,7 @@ namespace Ritrama2025.Forms
             // BOT_LEER_TXT
             // 
             BOT_LEER_TXT.Image = Properties.Resources.DATA_READ48;
-            BOT_LEER_TXT.Location = new Point(892, 71);
+            BOT_LEER_TXT.Location = new Point(892, 95);
             BOT_LEER_TXT.Name = "BOT_LEER_TXT";
             BOT_LEER_TXT.Size = new Size(160, 56);
             BOT_LEER_TXT.TabIndex = 4;
@@ -260,7 +260,7 @@ namespace Ritrama2025.Forms
             // BOT_ELIMINAR_RENGLON
             // 
             BOT_ELIMINAR_RENGLON.Image = Properties.Resources.ROWDELETE48;
-            BOT_ELIMINAR_RENGLON.Location = new Point(892, 193);
+            BOT_ELIMINAR_RENGLON.Location = new Point(892, 217);
             BOT_ELIMINAR_RENGLON.Name = "BOT_ELIMINAR_RENGLON";
             BOT_ELIMINAR_RENGLON.Size = new Size(160, 56);
             BOT_ELIMINAR_RENGLON.TabIndex = 5;
@@ -271,7 +271,7 @@ namespace Ritrama2025.Forms
             // 
             BOT_CARGAR_RESERVA.Enabled = false;
             BOT_CARGAR_RESERVA.Image = Properties.Resources.DATA_RESERVA48;
-            BOT_CARGAR_RESERVA.Location = new Point(892, 132);
+            BOT_CARGAR_RESERVA.Location = new Point(892, 156);
             BOT_CARGAR_RESERVA.Name = "BOT_CARGAR_RESERVA";
             BOT_CARGAR_RESERVA.Size = new Size(160, 56);
             BOT_CARGAR_RESERVA.TabIndex = 6;
@@ -280,9 +280,8 @@ namespace Ritrama2025.Forms
             // 
             // FrmPickingDespacho
             // 
-            AutoScaleDimensions = new SizeF(7F, 15F);
-            AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(1066, 573);
+            AutoScaleMode = AutoScaleMode.None;
+            ClientSize = new Size(1066, 597);
             Controls.Add(BOT_ELIMINAR_RENGLON);
             Controls.Add(BOT_CARGAR_RESERVA);
             Controls.Add(BOT_DESPACHAR);

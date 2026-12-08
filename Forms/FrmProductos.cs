@@ -502,8 +502,8 @@ namespace Ritrama2025.Forms
 
         /// <summary>
         /// Pinta la columna "estado" del grid de masters con el mismo criterio que
-        /// GridMaster_CellFormatting de Frm_Inventarios: Agotado y Desperdicio en rojo,
-        /// Completo en verde y Parcialmente Consumido en naranja, siempre con letra blanca.
+        /// GridMaster_CellFormatting de Frm_Inventarios: Consumido Total en rojo claro,
+        /// Agotado/Desperdicio en rojo, Completo en verde y Parcialmente Consumido en naranja.
         /// Aquí no se relanza la excepción del catch: un fallo al leer el valor se queda en
         /// el color normal de la celda.
         /// </summary>
@@ -517,6 +517,12 @@ namespace Ritrama2025.Forms
             }
 
             string estado = Convert.ToString(e.Value) ?? string.Empty;
+
+            if (estado == "Consumido Total")
+            {
+                e.CellStyle.BackColor = Color.LightCoral;
+                e.CellStyle.ForeColor = Color.White;
+            }
 
             if (estado == "Desperdicio" || estado == "Agotado")
             {

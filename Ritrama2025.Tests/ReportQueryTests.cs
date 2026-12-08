@@ -12,6 +12,7 @@ namespace Ritrama2025.Tests;
 /// contra el esquema real. No requiere datos: un resultado vacio tambien ejercita el SQL.
 /// </summary>
 [Trait("Categoria", "Integracion")]
+[Collection("BaseDeDatos")]
 public class ReportQueryTests
 {
     private static DataTable RunQuery(string sql)

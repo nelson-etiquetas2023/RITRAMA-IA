@@ -12,6 +12,7 @@ namespace Ritrama2025.Tests;
 /// El fixture expone ProduccionService, por lo que cada test crea su propio PedidoService.
 /// </summary>
 [Trait("Categoria", "Integracion")]
+[Collection("BaseDeDatos")]
 public class PedidoServiceTests : IClassFixture<DatabaseFixture>
 {
     private readonly DatabaseFixture _fixture;

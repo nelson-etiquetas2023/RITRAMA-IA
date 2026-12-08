@@ -22,6 +22,12 @@ namespace Ritrama2025.Helpers
         public static readonly Size DefaultIconSize = new(24, 24);
 
         /// <summary>
+        /// Icono reducido para barras apiladas: al poner el icono arriba y el texto
+        /// abajo, 16 px es lo que mantiene la barra en ~36 px de alto.
+        /// </summary>
+        public static readonly Size CompactIconSize = new(16, 16);
+
+        /// <summary>
         /// Deja los botones en auto-ajuste, con icono y padding uniformes, y estira la
         /// barra en horizontal cuando no esta dockeada (caso de las barras dentro de un TabPage).
         /// </summary>
@@ -59,6 +65,39 @@ namespace Ritrama2025.Helpers
             // ToolStrip reparte el espacio una sola vez y despues no vuelve a mirar el
             // tamano preferido de cada item, asi que el boton se queda con el ancho fijo
             // del disenador y el texto sigue recortado.
+            barra.PerformLayout();
+        }
+
+        /// <summary>
+        /// Coloca el icono arriba y el texto abajo en cada boton, con iconos de
+        /// <see cref="CompactIconSize"/>, para que el boton mida max(icono, texto) y
+        /// no icono + texto: es lo que reduce el ancho total de la barra (y con el el
+        /// ancho minimo del formulario que calcula <see cref="AjustarAnchoMinimo"/>).
+        ///
+        /// Se aplica desde el codigo del formulario y no desde el .Designer.cs, igual
+        /// que <see cref="Ajustar"/>: asi el ajuste sobrevive a una regeneracion.
+        /// </summary>
+        public static void AjustarApilado(ToolStrip barra, Size? iconSize = null)
+        {
+            ArgumentNullException.ThrowIfNull(barra);
+
+            Ajustar(barra, iconSize ?? CompactIconSize);
+
+            foreach (ToolStripItem item in barra.Items)
+            {
+                if (item is not ToolStripButton boton)
+                {
+                    continue;
+                }
+
+                boton.TextImageRelation = TextImageRelation.ImageAboveText;
+                boton.ImageAlign = ContentAlignment.TopCenter;
+                boton.TextAlign = ContentAlignment.BottomCenter;
+            }
+
+            // Cambiar el orden imagen/texto recalcula el tamano preferido del boton,
+            // asi que hay que volver a medir la barra y a repartir los items.
+            AjustarAlto(barra);
             barra.PerformLayout();
         }
 

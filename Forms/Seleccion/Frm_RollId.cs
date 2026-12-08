@@ -22,6 +22,9 @@ namespace Ritrama2025.Forms.Seleccion
         private IProduccionService ProduccionService { get; set; }
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public string? ProductoFilter { get; set; }
+        // Excluye un rollid específico de la lista (p.ej. el master 1 al seleccionar el master 2).
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public string? RollIdExcluir { get; set; }
         public Frm_RollId(IProduccionService produccionService)
         {
             InitializeComponent();
@@ -53,20 +56,33 @@ namespace Ritrama2025.Forms.Seleccion
                 DtRollid = await ProduccionService.LoadDataRollID(OcExcluir);
 
                 Dv = DtRollid.DefaultView;
-                // Aplicar filtro por product_id si se proporciona (para filtrar por master 1)
-                if (!string.IsNullOrEmpty(ProductoFilter))
-                {
-                    Dv.RowFilter = $"product_id = '{ProductoFilter}'";
-                }
+                AplicarFiltros();
                 GridItems.AutoGenerateColumns = false;
                 StyleGridColumns();
-                GridItems.DataSource = DtRollid;
+                GridItems.DataSource = Dv;
                 RefreshForms();
             }
             catch (Exception ex)
             {
                 MessageBox.Show("Error al cargar rollos: " + ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
+        }
+
+        private void AplicarFiltros()
+        {
+            List<string> filtros = new();
+            if (!string.IsNullOrWhiteSpace(ProductoFilter))
+            {
+                string producto = ProductoFilter.Replace("'", "''");
+                // La columna del DataTable es Part_Number (alias de product_id en la consulta).
+                filtros.Add($"Part_Number = '{producto}'");
+            }
+            if (!string.IsNullOrWhiteSpace(RollIdExcluir))
+            {
+                string excl = RollIdExcluir.Replace("'", "''");
+                filtros.Add($"Roll_Id <> '{excl}'");
+            }
+            Dv.RowFilter = filtros.Count == 0 ? string.Empty : string.Join(" AND ", filtros);
         }
         private void RefreshForms()
         {
@@ -106,7 +122,8 @@ namespace Ritrama2025.Forms.Seleccion
             string columna = rad_rollid.Checked ? "Roll_Id" : rad_productid.Checked ? "Part_Number" : "Product_Name";
             DtRollid = await ProduccionService.BuscarRollId(columna, txt_buscar.Text, OcExcluir);
             Dv = DtRollid.DefaultView;
-            GridItems.DataSource = DtRollid;
+            AplicarFiltros();
+            GridItems.DataSource = Dv;
             RefreshForms();
         }
 
@@ -164,7 +181,8 @@ namespace Ritrama2025.Forms.Seleccion
         {
             DtRollid = await ProduccionService.LoadDataRollID(OcExcluir);
             Dv = DtRollid.DefaultView;
-            GridItems.DataSource = DtRollid;
+            AplicarFiltros();
+            GridItems.DataSource = Dv;
             RefreshForms();
             txt_buscar.Text = string.Empty; // Clear the search text    
 

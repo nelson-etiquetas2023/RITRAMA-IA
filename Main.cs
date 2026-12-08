@@ -19,9 +19,13 @@ namespace Ritrama2025
         private readonly FormManager _formManager;
         private string MODE = "";
 
-        // Banner visible solo cuando la app corre en modo Testing, para evitar
-        // confusion con el ambiente de Produccion.
-        private Label? _testingBanner;        private PrivateFontCollection _pfc = new();
+        // Indicador persistente del ambiente efectivo configurado en appsettings.
+        private Label? _environmentBanner;
+        private Panel? _sidebarHeader;
+        private Panel? _sidebarMenuViewport;
+        private Panel? _sidebarMenuContent;
+        private Control[] _sidebarMenuItems = Array.Empty<Control>();
+        private PrivateFontCollection _pfc = new();
 
         private static readonly Color colorFondoSidebar = Color.FromArgb(38, 38, 44);
 
@@ -85,6 +89,7 @@ namespace Ritrama2025
             ActualizarVentasHeader();
             CrearGrupoCompras();
             ActualizarComprasHeader();
+            ConfigurarContenedorSidebar();
             _formManager = formManager;
             Config = config;
             _formManager.HostTabControl = tabContent;
@@ -319,32 +324,54 @@ namespace Ritrama2025
 
         private void Main_Load(object sender, EventArgs e)
         {
-            if (Config != null)
-            {
-                MODE = Config["Ambiente"] ?? R.ENVIRONMET.DESARROLLO;
-            }
+            string ambiente = Config["Ambiente"] ?? R.ENVIRONMET.DESARROLLO;
+            (string modo, string textoBanner, string titulo, Color color) = CrearPresentacionAmbiente(ambiente);
+            MODE = modo;
             panel2.BackColor = colorFondoSidebar;
             LAB_MODE_RUN.Text = MODE;
+            LAB_MODE_RUN.ForeColor = color;
             lbl_user_name.Text = $"Usuario : {UsuarioHelper.NombreMostrar(SesionActual.Usuario)}";
 
-            if (string.Equals(MODE, "Testing", StringComparison.OrdinalIgnoreCase))
+            _environmentBanner = new Label
             {
-                _testingBanner = new Label
-                {
-                    Text = "TESTING",
-                    Dock = DockStyle.Top,
-                    Height = 28,
-                    BackColor = Color.FromArgb(255, 140, 0),
-                    ForeColor = Color.White,
-                    Font = new Font("Segoe UI", 11F, FontStyle.Bold, GraphicsUnit.Point),
-                    TextAlign = ContentAlignment.MiddleCenter,
-                    AutoSize = false
-                };
-                panel1.Controls.Add(_testingBanner);
-                _testingBanner.BringToFront();
-
-                this.Text = "Ritrama2025 - TESTING";
+                Name = "lblAmbienteAplicacion",
+                Text = textoBanner,
+                Tag = textoBanner,
+                Dock = DockStyle.Bottom,
+                Height = 30,
+                BackColor = color,
+                ForeColor = Color.White,
+                Font = new Font("Segoe UI", 10F, FontStyle.Bold, GraphicsUnit.Point),
+                TextAlign = ContentAlignment.MiddleCenter,
+                AutoSize = false
+            };
+            if (_sidebarHeader == null)
+            {
+                throw new InvalidOperationException("No se inicializó el encabezado del menú lateral.");
             }
+
+            _sidebarHeader.Controls.Add(_environmentBanner);
+            _sidebarHeader.Controls.SetChildIndex(_environmentBanner, 0);
+            ActualizarTextoBannerAmbiente();
+            _sidebarHeader.PerformLayout();
+            Text = titulo;
+        }
+
+        internal static (string Modo, string TextoBanner, string Titulo, Color Color) CrearPresentacionAmbiente(string ambiente)
+        {
+            ArgumentNullException.ThrowIfNull(ambiente);
+
+            return ambiente.Trim().ToLowerInvariant() switch
+            {
+                "desarrollo" or "development" =>
+                    (R.ENVIRONMET.DESARROLLO, "MODO DESARROLLO", "Ritrama2025 - DESARROLLO", Color.FromArgb(31, 78, 121)),
+                "testing" or "test" =>
+                    ("modo: testing", "MODO PRUEBAS - BASE NO PRODUCTIVA", "Ritrama2025 - TESTING", Color.Red),
+                "produccion" or "producción" or "production" =>
+                    (R.ENVIRONMET.PRODUCCION, "MODO PRODUCCION", "Ritrama2025 - PRODUCCION", Color.FromArgb(110, 190, 40)),
+                _ =>
+                    (ambiente.Trim(), $"AMBIENTE NO RECONOCIDO: {ambiente.Trim()}", "Ritrama2025 - AMBIENTE NO RECONOCIDO", Color.FromArgb(100, 35, 35))
+            };
         }
         private void Bot_despacho_Click(object sender, EventArgs e)
         {
@@ -482,7 +509,7 @@ namespace Ritrama2025
             Btn_toggleSidebar = new Button
             {
                 Dock = DockStyle.Top,
-                Height = 70,
+                Height = 48,
                 Text = "\u2630",
                 FlatStyle = FlatStyle.Flat,
                 BackColor = colorFondoSidebar,
@@ -534,6 +561,133 @@ namespace Ritrama2025
             _sidebarToolTip.ReshowDelay = 100;
             _sidebarToolTip.AutoPopDelay = 5000;
             _sidebarToolTip.ShowAlways = true;
+        }
+
+        private void ConfigurarContenedorSidebar()
+        {
+            _sidebarHeader = new Panel
+            {
+                Dock = DockStyle.Top,
+                Height = 80,
+                BackColor = colorFondoSidebar,
+                Margin = new Padding(0)
+            };
+            Btn_toggleSidebar.Dock = DockStyle.Top;
+            _sidebarHeader.Controls.Add(Btn_toggleSidebar);
+
+            _sidebarMenuViewport = new Panel
+            {
+                Dock = DockStyle.Fill,
+                AutoScroll = true,
+                BackColor = colorFondoSidebar,
+                Margin = new Padding(0),
+                Padding = new Padding(0)
+            };
+            _sidebarMenuContent = new Panel
+            {
+                Location = Point.Empty,
+                BackColor = colorFondoSidebar,
+                Margin = new Padding(0),
+                Padding = new Padding(0)
+            };
+            _sidebarMenuViewport.Controls.Add(_sidebarMenuContent);
+
+            _sidebarMenuItems =
+            [
+                bot_ordencorte, btn_ventas, pnlVentas, btn_compras, pnlCompras,
+                bot_inventario, bot_despacho, bot_recepciones, bot_products,
+                button2, button4, OPC_MENU_LABELS
+            ];
+
+            _sidebarMenuContent.SuspendLayout();
+            foreach (Control item in _sidebarMenuItems)
+            {
+                item.Dock = DockStyle.Top;
+                item.Margin = new Padding(0);
+                if (item is Button)
+                {
+                    item.Height = 56;
+                }
+
+                _sidebarMenuContent.Controls.Add(item);
+            }
+
+            // Conserva el orden visual del menú: cada elemento sucesivo se lleva al frente,
+            // por lo que el primero del arreglo termina arriba con Dock=Top.
+            foreach (Control item in _sidebarMenuItems)
+            {
+                _sidebarMenuContent.Controls.SetChildIndex(item, 0);
+            }
+
+            _sidebarMenuContent.ResumeLayout(true);
+            panel1.Controls.Add(_sidebarHeader);
+            panel1.Controls.Add(_sidebarMenuViewport);
+
+            _sidebarMenuViewport.ClientSizeChanged += (s, e) => AjustarAnchoMenuSidebar();
+            AjustarAlturaMenuSidebar();
+            AjustarAnchoMenuSidebar();
+        }
+
+        private void AjustarOrdenPanelSidebar()
+        {
+            if (_sidebarHeader == null || _sidebarMenuViewport == null || panel_barraUsuario == null)
+            {
+                return;
+            }
+
+            // El encabezado y la barra de usuario quedan fijos; el menú ocupa el espacio restante.
+            panel1.Controls.SetChildIndex(_sidebarHeader, panel1.Controls.Count - 1);
+            panel1.Controls.SetChildIndex(panel_barraUsuario, panel1.Controls.Count - 2);
+            panel1.Controls.SetChildIndex(_sidebarMenuViewport, 0);
+            panel1.PerformLayout();
+        }
+
+        private void AjustarAnchoMenuSidebar()
+        {
+            if (_sidebarMenuViewport == null || _sidebarMenuContent == null)
+            {
+                return;
+            }
+
+            int width = Math.Max(0, _sidebarMenuViewport.ClientSize.Width);
+            _sidebarMenuContent.Width = width;
+            foreach (Control item in _sidebarMenuItems)
+            {
+                item.Width = width;
+            }
+        }
+
+        private void AjustarAlturaMenuSidebar()
+        {
+            if (_sidebarMenuViewport == null || _sidebarMenuContent == null)
+            {
+                return;
+            }
+
+            int contentHeight = _sidebarMenuItems.Sum(item => item.Height);
+            _sidebarMenuContent.Height = Math.Max(1, contentHeight);
+            _sidebarMenuContent.Location = Point.Empty;
+            _sidebarMenuViewport.AutoScrollMinSize = new Size(0, _sidebarMenuContent.Height);
+            _sidebarMenuContent.PerformLayout();
+        }
+
+        private void ActualizarTextoBannerAmbiente()
+        {
+            if (_environmentBanner == null)
+            {
+                return;
+            }
+
+            string textoCompleto = _environmentBanner.Tag as string ?? _environmentBanner.Text;
+            (string textoExpandido, string textoCompacto) = MODE.Trim().ToLowerInvariant() switch
+            {
+                "desarrollo" or "development" => ("MODO DESARROLLO", "DEV"),
+                "testing" or "test" or "modo: testing" => ("MODO PRUEBAS", "TEST"),
+                "produccion" or "producción" or "production" => ("MODO PRODUCCION", "PROD"),
+                _ => ("AMBIENTE DESCONOCIDO", "?")
+            };
+            _environmentBanner.Text = _isSidebarExpanded ? textoExpandido : textoCompacto;
+            _sidebarToolTip.SetToolTip(_environmentBanner, textoCompleto);
         }
 
         // Grupo Ventas (acordeón): Ventas > Pedido de Ventas, Clientes, Vendedores.
@@ -721,7 +875,9 @@ namespace Ritrama2025
             pnlVentas.Visible = _ventasExpandido;
             pnlVentas.Height = _ventasExpandido ? 3 * VENTAS_SUBBUTTON_HEIGHT : 0;
             ActualizarVentasHeader();
-            panel1.PerformLayout();
+            AjustarAlturaMenuSidebar();
+            _sidebarMenuContent?.PerformLayout();
+            _sidebarMenuViewport?.PerformLayout();
             RefrescarSidebar();
             _sessionManager.ResetActivity();
         }
@@ -916,7 +1072,9 @@ namespace Ritrama2025
             pnlCompras.Visible = _comprasExpandido;
             pnlCompras.Height = _comprasExpandido ? 2 * COMPRAS_SUBBUTTON_HEIGHT : 0;
             ActualizarComprasHeader();
-            panel1.PerformLayout();
+            AjustarAlturaMenuSidebar();
+            _sidebarMenuContent?.PerformLayout();
+            _sidebarMenuViewport?.PerformLayout();
             RefrescarSidebar();
             _sessionManager.ResetActivity();
         }
@@ -1098,6 +1256,7 @@ namespace Ritrama2025
             panel_barraUsuario.BringToFront();
 
             AplicarEstadoBarraUsuario();
+            AjustarOrdenPanelSidebar();
         }
 
         private Bitmap CrearAvatarConIniciales()
@@ -1415,6 +1574,8 @@ namespace Ritrama2025
                 pnlVentas.Visible = _ventasExpandido;
             }
             AplicarEstadoBarraUsuario();
+            ActualizarTextoBannerAmbiente();
+            AjustarAlturaMenuSidebar();
             panel1.Invalidate();
         }
 
@@ -1445,6 +1606,8 @@ namespace Ritrama2025
                 pnlVentas.Height = _ventasExpandido ? 3 * VENTAS_SUBBUTTON_HEIGHT : 0;
             }
             AplicarEstadoBarraUsuario();
+            ActualizarTextoBannerAmbiente();
+            AjustarAlturaMenuSidebar();
             panel1.Invalidate();
         }
 
@@ -1457,7 +1620,7 @@ namespace Ritrama2025
 
             panel1.Invalidate();
             panel1.Update();
-            foreach (Control ctrl in panel1.Controls)
+            foreach (Control ctrl in _sidebarMenuContent?.Controls ?? panel1.Controls)
             {
                 if (ctrl is Button btn)
                 {
@@ -1482,12 +1645,10 @@ namespace Ritrama2025
                     pnlCompras.Invalidate();
                     pnlCompras.Update();
                 }
-                else if (ctrl == panel_barraUsuario && panel_barraUsuario != null)
-                {
-                    panel_barraUsuario.Invalidate();
-                    panel_barraUsuario.Update();
-                }
             }
+            _environmentBanner?.Invalidate();
+            panel_barraUsuario?.Invalidate();
+            panel_barraUsuario?.Update();
             if (panel_DATA != null && !panel_DATA.IsDisposed && panel_DATA.Parent != null)
             {
                 panel_DATA.Invalidate();

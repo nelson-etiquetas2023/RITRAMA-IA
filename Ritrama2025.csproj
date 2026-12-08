@@ -41,13 +41,13 @@
     <PackageReference Include="BCrypt.Net-Next" Version="4.2.0" />
     <PackageReference Include="ClosedXML" Version="0.105.1" />
     <PackageReference Include="Microsoft.Data.SqlClient" Version="7.1.1" />
-    <PackageReference Include="Microsoft.Extensions.Configuration" Version="10.0.12" />
-    <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="10.0.12" />
-    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.12" />
-    <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.12" />
+    <PackageReference Include="Microsoft.Extensions.Configuration" Version="10.0.14" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="10.0.14" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.14" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.14" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
     <PackageReference Include="ReportViewerCore.WinForms" Version="15.1.33" />
-    <PackageReference Include="SunnyUI" Version="3.9.8" />
+    <PackageReference Include="SunnyUI" Version="3.9.9" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="Images\ANULADO_DOCUMENTO.png" />
@@ -77,9 +77,14 @@
     </None>
     <None Update="appsettings.Development.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>Never</CopyToPublishDirectory>
     </None>
     <None Update="appsettings.Production.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="appsettings.Testing.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
     </None>
     <None Update="Paquetes\TSCLIB.dll">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
@@ -124,6 +129,14 @@
     <Content Include="Scripts\Deploy\**\*">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+    <Content Update="Scripts\Deploy\Iniciar-Ritrama-Produccion.cmd">
+      <Link>Iniciar-Ritrama-Produccion.cmd</Link>
+      <TargetPath>Iniciar-Ritrama-Produccion.cmd</TargetPath>
+    </Content>
+    <Content Update="Scripts\Deploy\Iniciar-Ritrama-Produccion.ps1">
+      <Link>Iniciar-Ritrama-Produccion.ps1</Link>
+      <TargetPath>Iniciar-Ritrama-Produccion.ps1</TargetPath>
     </Content>
     <!-- Scripts\*.sql de la raiz: los necesita CREAR_BD_TEST.cmd y
          10_Desplegar_Esquema.ps1 en el server (D:\Apps\Ritrama\Current). -->

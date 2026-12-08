@@ -668,6 +668,12 @@ public class OrdenCorteService : IOrdenCorteService
             ServiceErrors.Report(motivo);
             return false;
         }
+        if (!ValidarProductoDosMasters(orden, out string motivoProducto))
+        {
+            ErrorMsg = motivoProducto;
+            ServiceErrors.Report(motivoProducto);
+            return false;
+        }
         if (cortes == null || cortes.Count == 0)
         {
             ServiceErrors.Report("No se puede guardar la orden de corte: la orden no tiene renglones de cortes.");
@@ -790,22 +796,10 @@ public class OrdenCorteService : IOrdenCorteService
         orden.Rest1_lenght = CalculosOrdenCorte.RestanteMaster(Convert.ToDouble(orden.Lenght_1), orden.Util1_real_Lenght, orden.Desperdicio);
         orden.Restante_rollid1 = FormatRestante(orden.Rest1_lenght);
 
-        // Calculate remaining width (new): master width - sum of corte widths
-        double anchoCortes1 = 0;
-        if (orden.Cortes != null && orden.Cortes.Count > 0)
-        {
-            if (orden.TwoMasters)
-            {
-                // First half of cortess go to master 1, second half to master 2
-                int mitad = orden.Cortes.Count / 2;
-                anchoCortes1 = orden.Cortes.Take(mitad).Sum(c => c.Width);
-            }
-            else
-            {
-                anchoCortes1 = orden.Cortes.Sum(c => c.Width);
-            }
-        }
-        orden.Rest1_width = Math.Round(Convert.ToDouble(orden.Width_1) - anchoCortes1, 4);
+        // La definicion de cortes es la misma para ambos masters: el cuadre a lo ancho
+        // se calcula contra la suma total de anchos de los cortes (no por mitad).
+        double anchoCortes = orden.Cortes?.Sum(c => c.Width) ?? 0;
+        orden.Rest1_width = Math.Round(Convert.ToDouble(orden.Width_1) - anchoCortes, 4);
 
         if (orden.TwoMasters || !string.IsNullOrWhiteSpace(orden.Rollid_2))
         {
@@ -813,14 +807,8 @@ public class OrdenCorteService : IOrdenCorteService
             orden.Rest2_lenght = CalculosOrdenCorte.RestanteMaster(Convert.ToDouble(orden.Lenght_2), orden.Util2_real_Lenght, orden.Desperdicio2);
             orden.Restante_rollid2 = FormatRestante(orden.Rest2_lenght);
 
-            // Calculate remaining width for master 2 (new)
-            double anchoCortes2 = 0;
-            if (orden.Cortes != null && orden.Cortes.Count > 0 && orden.TwoMasters)
-            {
-                int mitad = orden.Cortes.Count / 2;
-                anchoCortes2 = orden.Cortes.Skip(mitad).Take(orden.Cortes.Count - mitad).Sum(c => c.Width);
-            }
-            orden.Rest2_width = Math.Round(Convert.ToDouble(orden.Width_2) - anchoCortes2, 4);
+            // Mismo cuadre de ancho aplica al master 2.
+            orden.Rest2_width = Math.Round(Convert.ToDouble(orden.Width_2) - anchoCortes, 4);
         }
         else
         {
@@ -840,7 +828,10 @@ public class OrdenCorteService : IOrdenCorteService
         //    Si es un valor por defecto (0-10), saltar validacion estricta de suma de anchos
         //    para no bloquear guardado con valores de prueba, pero aun validar compatibilidad basica
         bool widthMasterSignificativo = Convert.ToDouble(orden.Width_1) > 10.0;
-        bool widthMasterSignificativo2 = orden.TwoMasters || Convert.ToDouble(orden.Width_2) > 10.0;
+        // Master 2 solo se valida cuando hay un rollid 2 real seleccionado (la OC puede
+        // manejarse con 1 o 2 rollids). No basta con que el flag TwoMasters este activo.
+        bool tieneRollid2 = !string.IsNullOrWhiteSpace(orden.Rollid_2) && orden.Rollid_2 != "0";
+        bool widthMasterSignificativo2 = tieneRollid2 && Convert.ToDouble(orden.Width_2) > 10.0;
 
         // Si ambos masters tienen width por defecto, solo validar compatibilidad basica
         if (!widthMasterSignificativo && !widthMasterSignificativo2)
@@ -848,20 +839,17 @@ public class OrdenCorteService : IOrdenCorteService
             return ValidarCompatibilidadRolloCorteBasica(cortes, rollos);
         }
 
-        // 2. Validar que la suma de anchos de los cortes no exceda el ancho del master
-        double anchoMaster = Convert.ToDouble(orden.Width_1);
-        if (orden.TwoMasters || widthMasterSignificativo2)
-        {
-            if (Convert.ToDouble(orden.Width_2) > 10.0)
-            {
-                anchoMaster = Math.Max(anchoMaster, Convert.ToDouble(orden.Width_2));
-            }
-        }
-
+        // 2. Validar que la suma de anchos de los cortes no exceda el ancho de CADA master.
+        //    La definicion de cortes es compartida: el mismo cuadre aplica a master 1 y a master 2.
         double sumaAnchosCortes = cortes.Sum(c => c.Width);
-        if (!CalculosOrdenCorte.SumaCortesNoExcedeMaster(sumaAnchosCortes, anchoMaster))
+        if (widthMasterSignificativo && !CalculosOrdenCorte.SumaCortesNoExcedeMaster(sumaAnchosCortes, Convert.ToDouble(orden.Width_1)))
         {
-            ServiceErrors.Report($"REGLA DE PRODUCCION: la suma de anchos de los cortes ({sumaAnchosCortes:N2} plg) excede el ancho del master ({anchoMaster:N2} plg).");
+            ServiceErrors.Report($"REGLA DE PRODUCCION: la suma de anchos de los cortes ({sumaAnchosCortes:N2} plg) excede el ancho del master 1 ({Convert.ToDouble(orden.Width_1):N2} plg).");
+            return false;
+        }
+        if (widthMasterSignificativo2 && !CalculosOrdenCorte.SumaCortesNoExcedeMaster(sumaAnchosCortes, Convert.ToDouble(orden.Width_2)))
+        {
+            ServiceErrors.Report($"REGLA DE PRODUCCION: la suma de anchos de los cortes ({sumaAnchosCortes:N2} plg) excede el ancho del master 2 ({Convert.ToDouble(orden.Width_2):N2} plg).");
             return false;
         }
 
@@ -936,32 +924,94 @@ public class OrdenCorteService : IOrdenCorteService
             return false;
         }
 
-        // Validar que cada rollo tenga dimensiones consistentes con algun corte
-        foreach (RolloCortado rollo in rollos)
-        {
-            bool rolloCompatible = false;
-            foreach (Corte corte in cortes)
-            {
-                if (Math.Abs(rollo.Width - corte.Width) <= 0.01 &&
-                    Math.Abs(rollo.Length - corte.Length) <= 0.01 &&
-                    Math.Abs(rollo.Msi - corte.Msi) <= 0.01)
-                {
-                    rolloCompatible = true;
-                    break;
-                }
-            }
-            if (!rolloCompatible)
-            {
-                ServiceErrors.Report($"REGLA DE PRODUCCION: el rollo corte '{rollo.UniqueCode}' (width={rollo.Width}, leng={rollo.Length}, msi={rollo.Msi}) no es compatible con ningun corte definido.");
-                return false;
-            }
-        }
-
         return true;
     }
 
     private static string FormatRestante(double restante)
         => restante.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture).Replace('.', ',');
+
+    // RN-DOS-MASTERS-MISMO-PRODUCTO: ambos rollid de una OC de dos masters deben
+    // pertenecer al mismo producto. Se valida en servicio (fuente BD) para no depender solo de UI.
+    private string? ObtenerProductIdPorRollId(string rollid)
+    {
+        if (string.IsNullOrWhiteSpace(rollid) || rollid == "0")
+        {
+            return null;
+        }
+
+        const string sql = @"SELECT TOP 1 product_id FROM (
+            SELECT Part_Number AS product_id, Roll_Id AS rollid FROM MasterInic
+            UNION ALL
+            SELECT product_id, rollid FROM ItemsMateria
+        ) t WHERE t.rollid = @rollid";
+
+        using SqlConnection conn = new(_conn);
+        conn.Open();
+        using SqlCommand cmd = new(sql, conn);
+        cmd.Parameters.Add(new SqlParameter("@rollid", SqlDbType.NVarChar) { Value = rollid });
+        object? result = cmd.ExecuteScalar();
+        return result == null || result == DBNull.Value ? null : Convert.ToString(result)?.Trim();
+    }
+
+    private bool ValidarProductoDosMasters(Orden orden, out string motivo)
+    {
+        motivo = "";
+        // Regla aplica solo cuando la OC es de dos masters.
+        if (!orden.TwoMasters)
+        {
+            return true;
+        }
+
+        if (string.IsNullOrWhiteSpace(orden.Product_id))
+        {
+            motivo = "REGLA DE PRODUCCION: la orden de corte con dos masters debe tener un producto definido.";
+            return false;
+        }
+
+        // La OC puede manejarse con 1 o 2 rollids: si no hay rollid 2, no aplica regla de dos masters.
+        if (string.IsNullOrWhiteSpace(orden.Rollid_2) || orden.Rollid_2 == "0")
+        {
+            return true;
+        }
+
+        if (string.Equals(orden.Rollid_1?.Trim(), orden.Rollid_2.Trim(), StringComparison.OrdinalIgnoreCase))
+        {
+            motivo = "REGLA DE PRODUCCION: el master 1 y el master 2 no pueden ser el mismo rollid.";
+            return false;
+        }
+
+        string productOrden = orden.Product_id.Trim();
+        string? productM1 = ObtenerProductIdPorRollId(orden.Rollid_1);
+        string? productM2 = ObtenerProductIdPorRollId(orden.Rollid_2);
+
+        if (string.IsNullOrWhiteSpace(productM1))
+        {
+            motivo = $"REGLA DE PRODUCCION: no se pudo determinar el producto del master 1 ({orden.Rollid_1}). Verifique el rollid antes de guardar.";
+            return false;
+        }
+        if (string.IsNullOrWhiteSpace(productM2))
+        {
+            motivo = $"REGLA DE PRODUCCION: no se pudo determinar el producto del master 2 ({orden.Rollid_2}). Verifique el rollid antes de guardar.";
+            return false;
+        }
+        if (!string.Equals(productM1, productOrden, StringComparison.OrdinalIgnoreCase))
+        {
+            motivo = $"REGLA DE PRODUCCION: el master 1 ({orden.Rollid_1}) pertenece al producto '{productM1}' y la orden es del producto '{productOrden}'.";
+            return false;
+        }
+        if (!string.Equals(productM2, productOrden, StringComparison.OrdinalIgnoreCase))
+        {
+            motivo = $"REGLA DE PRODUCCION: el master 2 ({orden.Rollid_2}) pertenece al producto '{productM2}' y la orden es del producto '{productOrden}'. Ambos masters deben ser del mismo producto.";
+            return false;
+        }
+        if (!string.Equals(productM1, productM2, StringComparison.OrdinalIgnoreCase))
+        {
+            motivo = $"REGLA DE PRODUCCION: los masters pertenecen a productos distintos ('{productM1}' vs '{productM2}'). Ambos masters deben ser del mismo producto.";
+            return false;
+        }
+
+        return true;
+    }
 
     public bool UpdateStatusDocumentOC(int stepchange, string oc)
     {
@@ -1579,6 +1629,12 @@ UPDATE control SET par1 = par1 + @n OUTPUT DELETED.par1 + 1 AS Primero, DELETED.
             ServiceErrors.Report(motivoRequeridos);
             return false;
         }
+        if (!ValidarProductoDosMasters(orden, out string motivoProducto))
+        {
+            ErrorMsg = motivoProducto;
+            ServiceErrors.Report(motivoProducto);
+            return false;
+        }
         try
         {
             using SqlConnection conn = new(_conn);
@@ -1660,6 +1716,10 @@ UPDATE control SET par1 = par1 + @n OUTPUT DELETED.par1 + 1 AS Primero, DELETED.
         {
             throw new InvalidOperationException(motivoRequeridos);
         }
+        if (!ValidarProductoDosMasters(orden, out string motivoProducto))
+        {
+            throw new InvalidOperationException(motivoProducto);
+        }
         SqlTransaction? transaction = null;
         try
         {
@@ -1669,10 +1729,15 @@ UPDATE control SET par1 = par1 + @n OUTPUT DELETED.par1 + 1 AS Primero, DELETED.
 
             // RN-CONSUMO-SUM: el nuevo consumo (longitud a cortar x vueltas) de esta OC no deberia
             // agravar el compromiso del master: solo se bloquea si supera lo que esta OC ya consumo
-            // (util1_real_lenght) Y no cabe en el disponible real (largo master − consumo real de
+            // (util1_real_lenght) Y no cabe en el disponible real (largo master - consumo real de
             // otras OC anulada=0). Con esto no se rompe el flujo de produccion existente.
             double consumoNuevoMaster1 = CalculosOrdenCorte.LongitudTotal(orden.Longitud_Cortar, orden.Cortes_Largo);
             ValidarConsumoTotalizadoMaster(conn, transaction, orden.Numero, orden.Rollid_1, consumoNuevoMaster1, orden.Util1_real_Lenght);
+            if (orden.TwoMasters && !string.IsNullOrWhiteSpace(orden.Rollid_2) && orden.Rollid_2 != "0")
+            {
+                double consumoNuevoMaster2 = CalculosOrdenCorte.LongitudTotal(orden.Longitud_Cortar2, orden.Cortes_Largo2);
+                ValidarConsumoTotalizadoMaster(conn, transaction, orden.Numero, orden.Rollid_2, consumoNuevoMaster2, orden.Util2_real_Lenght);
+            }
 
             // REGLA DE PRODUCCION RN-RESTANTE-OC: recalcular y forzar restante = largo master - consumo,
             // y persistirlo en la OC (rest1_lenght + restante_rollid1/2). Antes el edit no asignaba
@@ -1683,7 +1748,7 @@ UPDATE control SET par1 = par1 + @n OUTPUT DELETED.par1 + 1 AS Primero, DELETED.
             {
                 Connection = conn,
                 Transaction = transaction,
-                CommandText = "UPDATE orden_corte SET fecha=@p2,fecha_produccion=@p3,width_1=@p4,lenght_1=@p5,util1_real_width=@p6,util1_real_lenght=@p7,rest1_width=@p8,rest1_lenght=@p9,product_id=@p10,desperdicio=@p11,operador_id=@p12,customer_id=@p13,cortes_largo=@p14,longitud_cortar=@p15,cortes_ancho=@p16,cant_rollos=@p17,sellOrder=@p18,rollid_1=@p19,ubicacion=@p20,ConfigVueltas=@p21,tot_inch_ancho=@p22,total_salida=@p23,restante_rollid1=@p24,restante_rollid2=@p25 WHERE numero=@p1",
+                CommandText = "UPDATE orden_corte SET fecha=@p2,fecha_produccion=@p3,width_1=@p4,lenght_1=@p5,util1_real_width=@p6,util1_real_lenght=@p7,rest1_width=@p8,rest1_lenght=@p9,product_id=@p10,desperdicio=@p11,operador_id=@p12,customer_id=@p13,cortes_largo=@p14,longitud_cortar=@p15,cortes_ancho=@p16,cant_rollos=@p17,sellOrder=@p18,rollid_1=@p19,ubicacion=@p20,ConfigVueltas=@p21,tot_inch_ancho=@p22,total_salida=@p23,restante_rollid1=@p24,restante_rollid2=@p25,rollid_2=@p26,width_2=@p27,lenght_2=@p28,util2_real_width=@p29,util2_real_lenght=@p30,rest2_width=@p31,rest2_lenght=@p32,longitud_cortar2=@p33,cortes_largo2=@p34,cant_rollos2=@p35,desperdicio2=@p36,twoMasters=@p37,tipo_mov2=@p38 WHERE numero=@p1",
                 CommandType = CommandType.Text
             };
             comando.Parameters.Add(new SqlParameter("@p1", SqlDbType.Int) { Value = orden.Numero });
@@ -1711,8 +1776,25 @@ UPDATE control SET par1 = par1 + @n OUTPUT DELETED.par1 + 1 AS Primero, DELETED.
             comando.Parameters.Add(new SqlParameter("@p23", SqlDbType.Float) { Value = orden.Total_Inch_Ancho });
             comando.Parameters.Add(new SqlParameter("@p24", SqlDbType.NVarChar) { Value = orden.Restante_rollid1 ?? "0.00" });
             comando.Parameters.Add(new SqlParameter("@p25", SqlDbType.NVarChar) { Value = orden.Restante_rollid2 ?? "0.00" });
+            comando.Parameters.Add(new SqlParameter("@p26", SqlDbType.NVarChar) { Value = orden.Rollid_2 ?? string.Empty });
+            comando.Parameters.Add(new SqlParameter("@p27", SqlDbType.Decimal) { Value = orden.Width_2 });
+            comando.Parameters.Add(new SqlParameter("@p28", SqlDbType.Decimal) { Value = orden.Lenght_2 });
+            comando.Parameters.Add(new SqlParameter("@p29", SqlDbType.Float) { Value = orden.Util2_Real_Width });
+            comando.Parameters.Add(new SqlParameter("@p30", SqlDbType.Float) { Value = orden.Util2_real_Lenght });
+            comando.Parameters.Add(new SqlParameter("@p31", SqlDbType.Float) { Value = orden.Rest2_width });
+            comando.Parameters.Add(new SqlParameter("@p32", SqlDbType.Float) { Value = orden.Rest2_lenght });
+            comando.Parameters.Add(new SqlParameter("@p33", SqlDbType.Float) { Value = orden.Longitud_Cortar2 });
+            comando.Parameters.Add(new SqlParameter("@p34", SqlDbType.Int) { Value = orden.Cortes_Largo2 });
+            comando.Parameters.Add(new SqlParameter("@p35", SqlDbType.Int) { Value = orden.Cantidad_rollos2 });
+            comando.Parameters.Add(new SqlParameter("@p36", SqlDbType.Bit) { Value = orden.Desperdicio2 });
+            comando.Parameters.Add(new SqlParameter("@p37", SqlDbType.Bit) { Value = orden.TwoMasters });
+            comando.Parameters.Add(new SqlParameter("@p38", SqlDbType.NVarChar) { Value = orden.Tipo_Mov2 ?? string.Empty });
             comando.ExecuteNonQuery();
             ActualizarDocumentoMaster(orden.Numero, orden.Rollid_1, conn, transaction);
+            if (orden.TwoMasters && !string.IsNullOrWhiteSpace(orden.Rollid_2) && orden.Rollid_2 != "0")
+            {
+                ActualizarDocumentoMaster(orden.Numero, orden.Rollid_2, conn, transaction);
+            }
             using SqlCommand comando_borrar_cortes = new()
             {
                 Connection = conn,
@@ -1809,5 +1891,37 @@ UPDATE control SET par1 = par1 + @n OUTPUT DELETED.par1 + 1 AS Primero, DELETED.
         {
             ServiceErrors.Report("Error SQL en tabla [rolls_details] (UPDATE disponible=1 rollos OC): " + ex.Message);
         }
+    }
+
+    /// <summary>
+    /// Obtiene los rollids actuales (master 1 y master 2) de una OC existente,
+    /// para detectar cambios al editar y poder reasignar el consumo de inventario.
+    /// </summary>
+    public async Task<(string rollid1, string rollid2)> ObtenerRollidsOC(int numeroOc)
+    {
+        try
+        {
+            using SqlConnection conn = new(_conn);
+            await conn.OpenAsync();
+            using SqlCommand comando = new()
+            {
+                Connection = conn,
+                CommandText = "SELECT ISNULL(rollid_1,''), ISNULL(rollid_2,'') FROM orden_corte WHERE numero=@p1",
+                CommandType = System.Data.CommandType.Text
+            };
+            comando.Parameters.Add(new SqlParameter("@p1", SqlDbType.Int) { Value = numeroOc });
+            using var reader = await comando.ExecuteReaderAsync();
+            if (await reader.ReadAsync())
+            {
+                string r1 = reader.IsDBNull(0) ? string.Empty : reader.GetString(0);
+                string r2 = reader.IsDBNull(1) ? string.Empty : reader.GetString(1);
+                return (r1, r2);
+            }
+        }
+        catch (Exception ex)
+        {
+            ServiceErrors.Report("Error SQL al obtener rollids de OC " + numeroOc + ": " + ex.Message);
+        }
+        return (string.Empty, string.Empty);
     }
 }

@@ -1,6 +1,7 @@
 using System.Drawing;
 using System.Globalization;
 using System.Threading;
+using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -52,14 +53,21 @@ namespace Ritrama2025
             UIStyles.SetStyle(UIStyle.Blue);
             Application.SetDefaultFont(new Font("JetBrains Mono", 10.5F, FontStyle.Regular, GraphicsUnit.Point));
 
-            // Entorno: Host usa "Production" por defecto. En compilación Debug arrancamos
-            // como "Development" (salvo que se defina DOTNET_ENVIRONMENT / ASPNETCORE_ENVIRONMENT),
-            // para no cargar appsettings.Production.json al programar. Release sigue en Production.
-            string? environmentName = Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT")
-                                 ?? Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT");
-#if DEBUG
-            environmentName ??= "Development";
-#endif
+            // Entorno: se toma desde la clave "Ambiente" del appsettings.json
+            // (appsettings.json -> appsettings.{Ambiente}), sin variables de entorno.
+            IConfiguration configInicial = new ConfigurationBuilder()
+                .SetBasePath(AppContext.BaseDirectory)
+                .AddJsonFile("appsettings.json", optional: false, reloadOnChange: true)
+                .AddEnvironmentVariables()
+                .Build();
+            string ambiente = configInicial["Ambiente"] ?? R.ENVIRONMET.DESARROLLO;
+            string environmentName = ambiente switch
+            {
+                "Produccion" => "Production",
+                "Desarrollo" => "Development",
+                "Testing" => "Testing",
+                _ => "Development"
+            };
             HostApplicationBuilder builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
             {
                 EnvironmentName = environmentName
@@ -74,6 +82,24 @@ namespace Ritrama2025
                 .AddEnvironmentVariables();
 
             IConfiguration configuration = builder.Configuration;
+            if (string.Equals(configuration["Ambiente"], R.ENVIRONMET.PRODUCCION, StringComparison.OrdinalIgnoreCase)
+                && !TryValidateProductionConnection(
+                    configuration["ConnectionStringsEnvironment:Produccion"],
+                    out string errorProduccion))
+            {
+                MessageBox.Show(errorProduccion, "Configuración de Producción", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+
+            if (string.Equals(configuration["Ambiente"], R.ENVIRONMET.TESTING, StringComparison.OrdinalIgnoreCase)
+                && !TryValidateTestingConnection(
+                    configuration["ConnectionStringsEnvironment:Testing"],
+                    out string errorTesting))
+            {
+                MessageBox.Show(errorTesting, "Configuración de Testing", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+
             builder.Services.AddSingleton<IConfiguration>(configuration);
 
             // Servicios estándar de la App
@@ -163,5 +189,95 @@ builder.Services.AddTransient<IPedidoService, PedidoService>();
             Main main = serviceProvider.GetRequiredService<Main>();
             Application.Run(main);
         }
-    }
+
+        internal static bool TryValidateProductionConnection(string? connectionString, out string error)
+        {
+            if (string.IsNullOrWhiteSpace(connectionString))
+            {
+                error = "Falta la conexión de Producción. Inicie la aplicación con Iniciar-Ritrama-Produccion.cmd para ingresar las credenciales.";
+                return false;
+            }
+
+            SqlConnectionStringBuilder connection;
+            try
+            {
+                connection = new SqlConnectionStringBuilder(connectionString);
+            }
+            catch (ArgumentException)
+            {
+                error = "La conexión de Producción no tiene un formato válido.";
+                return false;
+            }
+
+            bool destinoValido = EsDestinoProduccionValido(connection);
+
+            if (!destinoValido)
+            {
+                error = "La conexión de Producción debe apuntar al servidor y base de datos configurados para Ritrama, con autenticación SQL ingresada al iniciar.";
+                return false;
+            }
+
+            error = string.Empty;
+            return true;
+        }
+
+        private static bool EsDestinoProduccionValido(SqlConnectionStringBuilder connection)
+            => string.Equals(connection.DataSource, "RITRAMASRV01", StringComparison.OrdinalIgnoreCase)
+               && string.Equals(connection.InitialCatalog, "Ritrama2026-PRO", StringComparison.OrdinalIgnoreCase)
+               && string.Equals(connection.UserID, "Npino", StringComparison.OrdinalIgnoreCase)
+               && !string.IsNullOrWhiteSpace(connection.Password)
+               && !connection.IntegratedSecurity;
+
+        internal static bool TryValidateTestingConnection(string? connectionString, out string error)
+        {
+            if (string.IsNullOrWhiteSpace(connectionString))
+            {
+                error = "Falta la conexi�n de Testing. Verifique la configuraci�n en appsettings.Testing.json.";
+                return false;
+            }
+
+            SqlConnectionStringBuilder connection;
+            try
+            {
+                connection = new SqlConnectionStringBuilder(connectionString);
+            }
+            catch (ArgumentException)
+            {
+                error = "La conexi�n de Testing no tiene un formato v�lido.";
+                return false;
+            }
+
+            bool destinoValido = EsDestinoTestingValido(connection);
+
+            if (!destinoValido)
+            {
+                error = "La conexi�n de Testing debe apuntar al servidor y base de datos configurados para el entorno de pruebas (RITRAMASRV01 / RITRAMA2026-TESTING), con autenticaci�n integrada de Windows o autenticaci�n SQL v�lida.";
+                return false;
+            }
+
+            error = string.Empty;
+            return true;
+        }
+
+        private static bool EsDestinoTestingValido(SqlConnectionStringBuilder connection)
+        {
+            bool destino = string.Equals(connection.DataSource, "RITRAMASRV01", StringComparison.OrdinalIgnoreCase)
+                && string.Equals(connection.InitialCatalog, "RITRAMA2026-TESTING", StringComparison.OrdinalIgnoreCase);
+
+            if (!destino)
+            {
+                return false;
+            }
+
+            // Permite autenticacion integrada (usuarios del sistema) sin script/credenciales,
+            // o autenticacion SQL con usuario y contrasena.
+            if (connection.IntegratedSecurity)
+            {
+                return true;
+            }
+
+            return !string.IsNullOrWhiteSpace(connection.UserID)
+                && !string.IsNullOrWhiteSpace(connection.Password);
+        }
+}
 }

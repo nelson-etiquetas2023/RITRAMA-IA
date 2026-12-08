@@ -87,4 +87,6 @@ public class ProduccionService : IProduccionService
     public List<ConfigVueltas> GetConfigVueltas(string oc) => _ordenCorte.GetConfigVueltas(oc);
 
     public bool AnularOrdenCorte(string numero_oc) => _ordenCorte.AnularOrdenCorte(numero_oc);
+
+    public Task<(string rollid1, string rollid2)> ObtenerRollidsOC(int numeroOc) => _ordenCorte.ObtenerRollidsOC(numeroOc);
 }

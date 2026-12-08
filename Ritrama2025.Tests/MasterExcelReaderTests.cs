@@ -189,6 +189,54 @@ public class MasterExcelReaderTests : IDisposable
         lectura.Errores.ToString().Should().Contain("product_id");
     }
 
+    [Fact]
+    public void Leer_CodigoGuardadoComoNumero_RespetaLosCerosDelFormatoDeLaCelda()
+    {
+        // Una celda numerica con formato 00000 se VE como 02102 en la hoja, pero su
+        // valor crudo es 2102. El codigo del producto no puede perder los ceros: con
+        // el valor crudo se llegaba a "no existe", se creaba un producto NUEVO con
+        // el codigo 2102 al lado del 02102 de verdad, y el usuario no encontraba
+        // el que buscaba.
+        string ruta = CrearHoja("codigo_con_ceros.xlsx", hoja =>
+        {
+            EscribirFila(hoja, 1, MasterExcelReader.CabecerasPlantilla);
+            EscribirFila(hoja, 2,
+                "P-001", "Producto Uno", "ROLL-100", 54.5, 1500, 250000, 2,
+                new DateTime(2024, 1, 5), "FACT-9", "BOD-3", new DateTime(2024, 2, 10), "PAL-7");
+
+            // El product_id de la segunda fila es un numero con formato de 5 digitos.
+            hoja.Cell(3, 1).Value = 2102;
+            hoja.Cell(3, 1).Style.NumberFormat.Format = "00000";
+            hoja.Cell(3, 2).Value = "Producto Dos";
+            hoja.Cell(3, 3).Value = "ROLL-200";
+        });
+
+        LecturaMasterResultado lectura = MasterExcelReader.Leer(ruta);
+
+        lectura.Filas.Should().HaveCount(2);
+        lectura.Filas[1].Product_Id.Should().Be("02102",
+            "el codigo se lee como se ve en la hoja, con los ceros de delante");
+    }
+
+    [Fact]
+    public void Leer_CodigoConSeparadorDeMiles_NoMeteElSeparadorEnElCodigo()
+    {
+        // El formato "#,##0" se ve como "2,102". Ese separador no es parte del
+        // codigo, asi que el codigo se queda con el valor sin el.
+        string ruta = CrearHoja("codigo_con_separador.xlsx", hoja =>
+        {
+            EscribirFila(hoja, 1, MasterExcelReader.CabecerasPlantilla);
+            hoja.Cell(2, 1).Value = 2102;
+            hoja.Cell(2, 1).Style.NumberFormat.Format = "#,##0";
+            hoja.Cell(2, 2).Value = "Producto Dos";
+        });
+
+        LecturaMasterResultado lectura = MasterExcelReader.Leer(ruta);
+
+        lectura.Filas.Should().ContainSingle();
+        lectura.Filas[0].Product_Id.Should().Be("2102");
+    }
+
     private string CrearHoja(string nombreArchivo, Action<IXLWorksheet> escribir)
     {
         string ruta = Path.Combine(_tempDir, nombreArchivo);

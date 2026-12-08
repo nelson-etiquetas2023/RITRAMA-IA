@@ -75,13 +75,10 @@ namespace Ritrama2025.Forms
             tabPage5 = new TabPage();
             groupBox1 = new UIGroupBox();
             btn_clearGrid = new UIButton();
-            label15 = new UILabel();
             txt_log_notifications = new UIRichTextBox();
-            groupBox9 = new UIGroupBox();
-            btn_accion = new UIButton();
-            chk_saveproductsnotfound = new UICheckBox();
             groupBox8 = new UIGroupBox();
             chk_valid_products = new UICheckBox();
+            chk_saveproductsnotfound = new UICheckBox();
             chk_repeat_rollid = new UICheckBox();
             txt_errors = new UITextBox();
             NUMBERS_NOTIFICATIONS = new UILabel();
@@ -120,6 +117,9 @@ namespace Ritrama2025.Forms
             txt_file_path = new UITextBox();
             label2 = new UILabel();
             txt_file_name = new UITextBox();
+            panel_loading_carga = new Panel();
+            text_loadingindicator_carga = new UILabel();
+            pictureBox7 = new PictureBox();
             tabPage6 = new TabPage();
             ComboPrinters = new UIComboBox();
             label13 = new UILabel();
@@ -153,12 +153,13 @@ namespace Ritrama2025.Forms
             ((System.ComponentModel.ISupportInitialize)GridRollosCortados).BeginInit();
             tabPage5.SuspendLayout();
             groupBox1.SuspendLayout();
-            groupBox9.SuspendLayout();
             groupBox8.SuspendLayout();
             groupBox7.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)Grid_Items).BeginInit();
             groupBox5.SuspendLayout();
             groupBox2.SuspendLayout();
+            panel_loading_carga.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)pictureBox7).BeginInit();
             tabPage6.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)pictureBox6).BeginInit();
             PANEL_TITULO.SuspendLayout();
@@ -167,6 +168,7 @@ namespace Ritrama2025.Forms
             // 
             // TabPages_Inventario
             // 
+            TabPages_Inventario.AllowDrop = true;
             TabPages_Inventario.Controls.Add(tabPage1);
             TabPages_Inventario.Controls.Add(tabPage2);
             TabPages_Inventario.Controls.Add(tabPage3);
@@ -175,25 +177,27 @@ namespace Ritrama2025.Forms
             TabPages_Inventario.Controls.Add(tabPage6);
             TabPages_Inventario.Dock = DockStyle.Fill;
             TabPages_Inventario.DrawMode = TabDrawMode.OwnerDrawFixed;
-            TabPages_Inventario.Font = new Font("Segoe UI", 12F, FontStyle.Bold);
+            TabPages_Inventario.Font = new Font("Segoe UI Semibold", 12F, FontStyle.Bold | FontStyle.Italic, GraphicsUnit.Point, 0);
             TabPages_Inventario.HotTrack = true;
             TabPages_Inventario.ImageList = imageList1;
-            TabPages_Inventario.ItemSize = new Size(240, 72);
-            TabPages_Inventario.Location = new Point(0, 169);
+            TabPages_Inventario.ItemSize = new Size(120, 30);
+            TabPages_Inventario.Location = new Point(0, 78);
             TabPages_Inventario.MainPage = "";
-            TabPages_Inventario.Margin = new Padding(8, 6, 8, 8);
+            TabPages_Inventario.Margin = new Padding(0);
             TabPages_Inventario.Name = "TabPages_Inventario";
-            TabPages_Inventario.Padding = new Point(16, 10);
+            TabPages_Inventario.Padding = new Point(0, 0);
             TabPages_Inventario.SelectedIndex = 0;
-            TabPages_Inventario.Size = new Size(1211, 755);
+            TabPages_Inventario.Size = new Size(1026, 721);
             TabPages_Inventario.SizeMode = TabSizeMode.Fixed;
             TabPages_Inventario.Style = UIStyle.Custom;
             TabPages_Inventario.TabIndex = 0;
             TabPages_Inventario.TabUnSelectedForeColor = Color.FromArgb(240, 240, 240);
             TabPages_Inventario.TipsFont = new Font("Microsoft Sans Serif", 9F);
+            TabPages_Inventario.SelectedIndexChanged += TabPages_Inventario_SelectedIndexChanged;
             // 
             // tabPage1
             // 
+            tabPage1.AutoScroll = true;
             tabPage1.BackColor = Color.FromArgb(240, 250, 230);
             tabPage1.Controls.Add(pictureBox1);
             tabPage1.Controls.Add(GridMaster);
@@ -206,17 +210,18 @@ namespace Ritrama2025.Forms
             tabPage1.Controls.Add(btn_buscar);
             tabPage1.Controls.Add(label8);
             tabPage1.Controls.Add(txt_buscar);
+            tabPage1.Font = new Font("Microsoft Sans Serif", 9.75F);
             tabPage1.ImageIndex = 0;
-            tabPage1.Location = new Point(0, 72);
+            tabPage1.Location = new Point(0, 30);
             tabPage1.Name = "tabPage1";
-            tabPage1.Size = new Size(1211, 683);
+            tabPage1.Size = new Size(1026, 691);
             tabPage1.TabIndex = 0;
             tabPage1.Text = " Master";
             // 
             // pictureBox1
             // 
             pictureBox1.Image = (Image)resources.GetObject("pictureBox1.Image");
-            pictureBox1.Location = new Point(267, 16);
+            pictureBox1.Location = new Point(644, 7);
             pictureBox1.Name = "pictureBox1";
             pictureBox1.Size = new Size(48, 48);
             pictureBox1.TabIndex = 5;
@@ -229,13 +234,13 @@ namespace Ritrama2025.Forms
             GridMaster.AllowUserToResizeRows = false;
             GridMaster.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.AllCells;
             GridMaster.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
-            GridMaster.Location = new Point(6, 109);
+            GridMaster.Location = new Point(17, 61);
             GridMaster.MultiSelect = false;
             GridMaster.Name = "GridMaster";
             GridMaster.ReadOnly = true;
             GridMaster.RowHeadersWidth = 33;
             GridMaster.SelectionMode = DataGridViewSelectionMode.CellSelect;
-            GridMaster.Size = new Size(1009, 260);
+            GridMaster.Size = new Size(980, 260);
             GridMaster.TabIndex = 3;
             GridMaster.CellContentClick += GridMaster_CellContentClick;
             GridMaster.CellFormatting += GridMaster_CellFormatting;
@@ -244,9 +249,9 @@ namespace Ritrama2025.Forms
             // 
             panel_loading.Controls.Add(text_loadingindicator);
             panel_loading.Controls.Add(pictureBox2);
-            panel_loading.Location = new Point(815, 375);
+            panel_loading.Location = new Point(815, 332);
             panel_loading.Name = "panel_loading";
-            panel_loading.Size = new Size(200, 88);
+            panel_loading.Size = new Size(182, 88);
             panel_loading.TabIndex = 27;
             panel_loading.Visible = false;
             // 
@@ -278,12 +283,12 @@ namespace Ritrama2025.Forms
             groupBox6.Controls.Add(rad_MasterParcial);
             groupBox6.Controls.Add(rad_MasterCompleto);
             groupBox6.Font = new Font("Microsoft Sans Serif", 12F);
-            groupBox6.Location = new Point(228, 377);
+            groupBox6.Location = new Point(228, 334);
             groupBox6.Margin = new Padding(4, 5, 4, 5);
             groupBox6.MinimumSize = new Size(1, 1);
             groupBox6.Name = "groupBox6";
             groupBox6.Padding = new Padding(0, 32, 0, 0);
-            groupBox6.Size = new Size(167, 146);
+            groupBox6.Size = new Size(167, 126);
             groupBox6.TabIndex = 8;
             groupBox6.TabStop = false;
             groupBox6.Text = "Filtro según su Uso: ";
@@ -292,11 +297,11 @@ namespace Ritrama2025.Forms
             // rad_MasterConsumido
             // 
             rad_MasterConsumido.AutoSize = true;
-            rad_MasterConsumido.Font = new Font("Microsoft Sans Serif", 12F);
+            rad_MasterConsumido.Font = new Font("Microsoft Sans Serif", 9.75F);
             rad_MasterConsumido.Location = new Point(6, 71);
             rad_MasterConsumido.MinimumSize = new Size(1, 1);
             rad_MasterConsumido.Name = "rad_MasterConsumido";
-            rad_MasterConsumido.Size = new Size(116, 25);
+            rad_MasterConsumido.Size = new Size(104, 21);
             rad_MasterConsumido.TabIndex = 8;
             rad_MasterConsumido.Text = "Desperdicio";
             rad_MasterConsumido.CheckedChanged += Rad_MasterConsumido_CheckedChanged;
@@ -304,11 +309,11 @@ namespace Ritrama2025.Forms
             // rad_MasterParcial
             // 
             rad_MasterParcial.AutoSize = true;
-            rad_MasterParcial.Font = new Font("Microsoft Sans Serif", 12F);
+            rad_MasterParcial.Font = new Font("Microsoft Sans Serif", 9.75F);
             rad_MasterParcial.Location = new Point(6, 49);
             rad_MasterParcial.MinimumSize = new Size(1, 1);
             rad_MasterParcial.Name = "rad_MasterParcial";
-            rad_MasterParcial.Size = new Size(155, 25);
+            rad_MasterParcial.Size = new Size(134, 21);
             rad_MasterParcial.TabIndex = 7;
             rad_MasterParcial.Text = "Parcialmente Util.";
             rad_MasterParcial.CheckedChanged += Rad_MasterParcial_CheckedChanged;
@@ -316,11 +321,11 @@ namespace Ritrama2025.Forms
             // rad_MasterCompleto
             // 
             rad_MasterCompleto.AutoSize = true;
-            rad_MasterCompleto.Font = new Font("Microsoft Sans Serif", 12F);
+            rad_MasterCompleto.Font = new Font("Microsoft Sans Serif", 9.75F);
             rad_MasterCompleto.Location = new Point(6, 28);
             rad_MasterCompleto.MinimumSize = new Size(1, 1);
             rad_MasterCompleto.Name = "rad_MasterCompleto";
-            rad_MasterCompleto.Size = new Size(100, 25);
+            rad_MasterCompleto.Size = new Size(88, 21);
             rad_MasterCompleto.TabIndex = 6;
             rad_MasterCompleto.Text = "Completo";
             rad_MasterCompleto.CheckedChanged += Rad_MasterCompleto_CheckedChanged;
@@ -328,7 +333,7 @@ namespace Ritrama2025.Forms
             // pictureBox3
             // 
             pictureBox3.Image = (Image)resources.GetObject("pictureBox3.Image");
-            pictureBox3.Location = new Point(787, 69);
+            pictureBox3.Location = new Point(485, 334);
             pictureBox3.Name = "pictureBox3";
             pictureBox3.Size = new Size(37, 34);
             pictureBox3.TabIndex = 15;
@@ -338,11 +343,11 @@ namespace Ritrama2025.Forms
             // label11
             // 
             label11.AutoSize = true;
-            label11.Font = new Font("Impact", 24F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            label11.Font = new Font("Impact", 20.25F, FontStyle.Bold, GraphicsUnit.Point, 0);
             label11.ForeColor = Color.FromArgb(48, 48, 48);
-            label11.Location = new Point(314, 17);
+            label11.Location = new Point(698, 10);
             label11.Name = "label11";
-            label11.Size = new Size(326, 39);
+            label11.Size = new Size(282, 34);
             label11.TabIndex = 14;
             label11.Text = "INVENTARIO DE MASTER";
             // 
@@ -351,7 +356,7 @@ namespace Ritrama2025.Forms
             COUNT_ROWS.AutoSize = true;
             COUNT_ROWS.Font = new Font("Microsoft Sans Serif", 12F);
             COUNT_ROWS.ForeColor = Color.FromArgb(48, 48, 48);
-            COUNT_ROWS.Location = new Point(827, 81);
+            COUNT_ROWS.Location = new Point(525, 346);
             COUNT_ROWS.Name = "COUNT_ROWS";
             COUNT_ROWS.Size = new Size(185, 20);
             COUNT_ROWS.TabIndex = 12;
@@ -364,12 +369,12 @@ namespace Ritrama2025.Forms
             groupBox3.Controls.Add(rad_productid);
             groupBox3.Controls.Add(rad_product_name);
             groupBox3.Font = new Font("Microsoft Sans Serif", 12F);
-            groupBox3.Location = new Point(6, 377);
+            groupBox3.Location = new Point(6, 334);
             groupBox3.Margin = new Padding(4, 5, 4, 5);
             groupBox3.MinimumSize = new Size(1, 1);
             groupBox3.Name = "groupBox3";
             groupBox3.Padding = new Padding(0, 32, 0, 0);
-            groupBox3.Size = new Size(214, 146);
+            groupBox3.Size = new Size(214, 126);
             groupBox3.TabIndex = 7;
             groupBox3.TabStop = false;
             groupBox3.Text = "Filtrar Por: ";
@@ -379,51 +384,51 @@ namespace Ritrama2025.Forms
             // 
             rad_rollid.AutoSize = true;
             rad_rollid.Checked = true;
-            rad_rollid.Font = new Font("Microsoft Sans Serif", 12F);
+            rad_rollid.Font = new Font("Microsoft Sans Serif", 9.75F);
             rad_rollid.Location = new Point(6, 28);
             rad_rollid.MinimumSize = new Size(1, 1);
             rad_rollid.Name = "rad_rollid";
-            rad_rollid.Size = new Size(78, 25);
+            rad_rollid.Size = new Size(69, 21);
             rad_rollid.TabIndex = 7;
             rad_rollid.Text = "Roll-Id";
             // 
             // rad_ubication
             // 
             rad_ubication.AutoSize = true;
-            rad_ubication.Font = new Font("Microsoft Sans Serif", 12F);
+            rad_ubication.Font = new Font("Microsoft Sans Serif", 9.75F);
             rad_ubication.Location = new Point(6, 93);
             rad_ubication.MinimumSize = new Size(1, 1);
             rad_ubication.Name = "rad_ubication";
-            rad_ubication.Size = new Size(130, 25);
+            rad_ubication.Size = new Size(115, 21);
             rad_ubication.TabIndex = 7;
             rad_ubication.Text = "Por Ubicación";
             // 
             // rad_productid
             // 
             rad_productid.AutoSize = true;
-            rad_productid.Font = new Font("Microsoft Sans Serif", 12F);
+            rad_productid.Font = new Font("Microsoft Sans Serif", 9.75F);
             rad_productid.Location = new Point(6, 48);
             rad_productid.MinimumSize = new Size(1, 1);
             rad_productid.Name = "rad_productid";
-            rad_productid.Size = new Size(105, 25);
+            rad_productid.Size = new Size(90, 21);
             rad_productid.TabIndex = 5;
             rad_productid.Text = "Product Id";
             // 
             // rad_product_name
             // 
             rad_product_name.AutoSize = true;
-            rad_product_name.Font = new Font("Microsoft Sans Serif", 12F);
+            rad_product_name.Font = new Font("Microsoft Sans Serif", 9.75F);
             rad_product_name.Location = new Point(6, 69);
             rad_product_name.MinimumSize = new Size(1, 1);
             rad_product_name.Name = "rad_product_name";
-            rad_product_name.Size = new Size(181, 25);
+            rad_product_name.Size = new Size(158, 21);
             rad_product_name.TabIndex = 6;
             rad_product_name.Text = "Nombre del Producto";
             // 
             // btn_buscar
             // 
             btn_buscar.Font = new Font("Microsoft Sans Serif", 12F);
-            btn_buscar.Location = new Point(523, 59);
+            btn_buscar.Location = new Point(510, 7);
             btn_buscar.MinimumSize = new Size(1, 1);
             btn_buscar.Name = "btn_buscar";
             btn_buscar.Size = new Size(108, 41);
@@ -439,7 +444,7 @@ namespace Ritrama2025.Forms
             label8.AutoSize = true;
             label8.Font = new Font("Microsoft Sans Serif", 12F, FontStyle.Bold, GraphicsUnit.Point, 0);
             label8.ForeColor = Color.FromArgb(48, 48, 48);
-            label8.Location = new Point(9, 78);
+            label8.Location = new Point(3, 24);
             label8.Name = "label8";
             label8.Size = new Size(101, 20);
             label8.TabIndex = 1;
@@ -448,39 +453,42 @@ namespace Ritrama2025.Forms
             // txt_buscar
             // 
             txt_buscar.Font = new Font("Microsoft Sans Serif", 12F);
-            txt_buscar.Location = new Point(113, 74);
+            txt_buscar.Location = new Point(111, 22);
             txt_buscar.Margin = new Padding(4, 5, 4, 5);
             txt_buscar.MinimumSize = new Size(1, 16);
             txt_buscar.Name = "txt_buscar";
             txt_buscar.Padding = new Padding(5);
             txt_buscar.ShowText = false;
-            txt_buscar.Size = new Size(400, 27);
+            txt_buscar.Size = new Size(389, 27);
             txt_buscar.TabIndex = 0;
             txt_buscar.TextAlignment = ContentAlignment.MiddleLeft;
             txt_buscar.Watermark = "";
             // 
             // tabPage2
             // 
+            tabPage2.AutoScroll = true;
             tabPage2.BackColor = Color.FromArgb(240, 250, 230);
             tabPage2.ImageIndex = 1;
-            tabPage2.Location = new Point(0, 72);
+            tabPage2.Location = new Point(0, 30);
             tabPage2.Name = "tabPage2";
-            tabPage2.Size = new Size(200, 28);
+            tabPage2.Size = new Size(200, 70);
             tabPage2.TabIndex = 1;
             tabPage2.Text = "Graphics";
             // 
             // tabPage3
             // 
+            tabPage3.AutoScroll = true;
             tabPage3.BackColor = Color.FromArgb(240, 250, 230);
             tabPage3.ImageIndex = 3;
-            tabPage3.Location = new Point(0, 72);
+            tabPage3.Location = new Point(0, 30);
             tabPage3.Name = "tabPage3";
-            tabPage3.Size = new Size(200, 28);
+            tabPage3.Size = new Size(200, 70);
             tabPage3.TabIndex = 2;
             tabPage3.Text = "Hojas";
             // 
             // Page_RolloCortado
             // 
+            Page_RolloCortado.AutoScroll = true;
             Page_RolloCortado.BackColor = Color.FromArgb(240, 250, 230);
             Page_RolloCortado.Controls.Add(pictureBox4);
             Page_RolloCortado.Controls.Add(label12);
@@ -492,9 +500,9 @@ namespace Ritrama2025.Forms
             Page_RolloCortado.Controls.Add(label10);
             Page_RolloCortado.Controls.Add(txt_buscar_cor);
             Page_RolloCortado.ImageIndex = 2;
-            Page_RolloCortado.Location = new Point(0, 72);
+            Page_RolloCortado.Location = new Point(0, 30);
             Page_RolloCortado.Name = "Page_RolloCortado";
-            Page_RolloCortado.Size = new Size(200, 28);
+            Page_RolloCortado.Size = new Size(200, 70);
             Page_RolloCortado.TabIndex = 3;
             Page_RolloCortado.Text = "Rollos Cortados";
             // 
@@ -698,21 +706,21 @@ namespace Ritrama2025.Forms
             // 
             // tabPage5
             // 
+            tabPage5.AutoScroll = true;
             tabPage5.BackColor = Color.FromArgb(240, 250, 230);
             tabPage5.Controls.Add(groupBox1);
+            tabPage5.Controls.Add(panel_loading_carga);
             tabPage5.ImageIndex = 5;
-            tabPage5.Location = new Point(0, 72);
+            tabPage5.Location = new Point(0, 30);
             tabPage5.Name = "tabPage5";
-            tabPage5.Size = new Size(1211, 683);
+            tabPage5.Size = new Size(1026, 691);
             tabPage5.TabIndex = 4;
             tabPage5.Text = "Cargar Inventario";
             // 
             // groupBox1
             // 
             groupBox1.Controls.Add(btn_clearGrid);
-            groupBox1.Controls.Add(label15);
             groupBox1.Controls.Add(txt_log_notifications);
-            groupBox1.Controls.Add(groupBox9);
             groupBox1.Controls.Add(groupBox8);
             groupBox1.Controls.Add(txt_errors);
             groupBox1.Controls.Add(NUMBERS_NOTIFICATIONS);
@@ -746,7 +754,7 @@ namespace Ritrama2025.Forms
             groupBox1.MinimumSize = new Size(1, 1);
             groupBox1.Name = "groupBox1";
             groupBox1.Padding = new Padding(0, 32, 0, 0);
-            groupBox1.Size = new Size(999, 753);
+            groupBox1.Size = new Size(999, 621);
             groupBox1.TabIndex = 2;
             groupBox1.TabStop = false;
             groupBox1.Text = "Importar Data de Excel";
@@ -756,93 +764,44 @@ namespace Ritrama2025.Forms
             // btn_clearGrid
             // 
             btn_clearGrid.Font = new Font("Microsoft Sans Serif", 9.75F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            btn_clearGrid.Location = new Point(829, 174);
+            btn_clearGrid.Location = new Point(829, 151);
             btn_clearGrid.MinimumSize = new Size(1, 1);
             btn_clearGrid.Name = "btn_clearGrid";
-            btn_clearGrid.Size = new Size(145, 60);
+            btn_clearGrid.Size = new Size(145, 47);
             btn_clearGrid.TabIndex = 48;
             btn_clearGrid.Text = "Limpiar Data";
             btn_clearGrid.TipsFont = new Font("Microsoft Sans Serif", 9F);
             btn_clearGrid.Click += Btn_clearGrid_Click;
             // 
-            // label15
-            // 
-            label15.Font = new Font("Microsoft Sans Serif", 9.75F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            label15.ForeColor = Color.FromArgb(48, 48, 48);
-            label15.Location = new Point(17, 553);
-            label15.Name = "label15";
-            label15.Size = new Size(169, 17);
-            label15.TabIndex = 39;
-            label15.Text = "NOTIFICACIONES :";
-            // 
             // txt_log_notifications
             // 
             txt_log_notifications.FillColor = Color.White;
             txt_log_notifications.Font = new Font("Microsoft Sans Serif", 12F);
-            txt_log_notifications.Location = new Point(17, 589);
-            txt_log_notifications.Margin = new Padding(4, 5, 4, 5);
+            txt_log_notifications.Location = new Point(20, 538);
+            txt_log_notifications.Margin = new Padding(0);
             txt_log_notifications.MinimumSize = new Size(1, 1);
             txt_log_notifications.Name = "txt_log_notifications";
             txt_log_notifications.Padding = new Padding(2);
             txt_log_notifications.ReadOnly = true;
             txt_log_notifications.ShowText = false;
-            txt_log_notifications.Size = new Size(961, 75);
+            txt_log_notifications.Size = new Size(961, 74);
             txt_log_notifications.TabIndex = 47;
+            txt_log_notifications.Text = "NOTIFICACIONES:";
             txt_log_notifications.TextAlignment = ContentAlignment.MiddleCenter;
-            // 
-            // groupBox9
-            // 
-            groupBox9.Controls.Add(btn_accion);
-            groupBox9.Controls.Add(chk_saveproductsnotfound);
-            groupBox9.Font = new Font("Microsoft Sans Serif", 12F);
-            groupBox9.Location = new Point(718, 455);
-            groupBox9.Margin = new Padding(4, 5, 4, 5);
-            groupBox9.MinimumSize = new Size(1, 1);
-            groupBox9.Name = "groupBox9";
-            groupBox9.Padding = new Padding(0, 32, 0, 0);
-            groupBox9.Size = new Size(256, 121);
-            groupBox9.TabIndex = 46;
-            groupBox9.TabStop = false;
-            groupBox9.Text = "Acciones";
-            groupBox9.TextAlignment = ContentAlignment.MiddleLeft;
-            // 
-            // btn_accion
-            // 
-            btn_accion.Enabled = false;
-            btn_accion.Font = new Font("Microsoft Sans Serif", 9.75F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            btn_accion.Location = new Point(57, 62);
-            btn_accion.MinimumSize = new Size(1, 1);
-            btn_accion.Name = "btn_accion";
-            btn_accion.Size = new Size(145, 39);
-            btn_accion.TabIndex = 28;
-            btn_accion.Text = "Ejecutar";
-            btn_accion.TipsFont = new Font("Microsoft Sans Serif", 9F);
-            btn_accion.Click += Btn_accion_Click;
-            // 
-            // chk_saveproductsnotfound
-            // 
-            chk_saveproductsnotfound.AutoSize = true;
-            chk_saveproductsnotfound.Enabled = false;
-            chk_saveproductsnotfound.Font = new Font("Microsoft Sans Serif", 12F);
-            chk_saveproductsnotfound.ForeColor = Color.FromArgb(48, 48, 48);
-            chk_saveproductsnotfound.Location = new Point(5, 31);
-            chk_saveproductsnotfound.MinimumSize = new Size(1, 1);
-            chk_saveproductsnotfound.Name = "chk_saveproductsnotfound";
-            chk_saveproductsnotfound.Size = new Size(240, 25);
-            chk_saveproductsnotfound.TabIndex = 11;
-            chk_saveproductsnotfound.Text = "Crear Productos si no Existen";
             // 
             // groupBox8
             // 
+            groupBox8.Anchor = AnchorStyles.None;
             groupBox8.Controls.Add(chk_valid_products);
+            groupBox8.Controls.Add(chk_saveproductsnotfound);
             groupBox8.Controls.Add(chk_repeat_rollid);
             groupBox8.Font = new Font("Microsoft Sans Serif", 9.75F);
-            groupBox8.Location = new Point(499, 455);
-            groupBox8.Margin = new Padding(4, 5, 4, 5);
+            groupBox8.Location = new Point(690, 434);
+            groupBox8.Margin = new Padding(0);
             groupBox8.MinimumSize = new Size(1, 1);
             groupBox8.Name = "groupBox8";
             groupBox8.Padding = new Padding(0, 32, 0, 0);
-            groupBox8.Size = new Size(216, 124);
+            groupBox8.Size = new Size(284, 94);
             groupBox8.TabIndex = 45;
             groupBox8.TabStop = false;
             groupBox8.Text = "Validaciones";
@@ -854,12 +813,26 @@ namespace Ritrama2025.Forms
             chk_valid_products.Checked = true;
             chk_valid_products.Font = new Font("Microsoft Sans Serif", 9.75F);
             chk_valid_products.ForeColor = Color.FromArgb(48, 48, 48);
-            chk_valid_products.Location = new Point(6, 36);
+            chk_valid_products.Location = new Point(14, 26);
             chk_valid_products.MinimumSize = new Size(1, 1);
             chk_valid_products.Name = "chk_valid_products";
             chk_valid_products.Size = new Size(198, 21);
             chk_valid_products.TabIndex = 11;
             chk_valid_products.Text = "Validacion de los Productos";
+            // 
+            // chk_saveproductsnotfound
+            // 
+            chk_saveproductsnotfound.AutoSize = true;
+            chk_saveproductsnotfound.Checked = true;
+            chk_saveproductsnotfound.Enabled = false;
+            chk_saveproductsnotfound.Font = new Font("Microsoft Sans Serif", 9.75F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            chk_saveproductsnotfound.ForeColor = Color.FromArgb(48, 48, 48);
+            chk_saveproductsnotfound.Location = new Point(14, 64);
+            chk_saveproductsnotfound.MinimumSize = new Size(1, 1);
+            chk_saveproductsnotfound.Name = "chk_saveproductsnotfound";
+            chk_saveproductsnotfound.Size = new Size(204, 21);
+            chk_saveproductsnotfound.TabIndex = 11;
+            chk_saveproductsnotfound.Text = "Crear Productos si no Existen";
             // 
             // chk_repeat_rollid
             // 
@@ -867,7 +840,7 @@ namespace Ritrama2025.Forms
             chk_repeat_rollid.Checked = true;
             chk_repeat_rollid.Font = new Font("Microsoft Sans Serif", 9.75F);
             chk_repeat_rollid.ForeColor = Color.FromArgb(48, 48, 48);
-            chk_repeat_rollid.Location = new Point(6, 60);
+            chk_repeat_rollid.Location = new Point(14, 46);
             chk_repeat_rollid.MinimumSize = new Size(1, 1);
             chk_repeat_rollid.Name = "chk_repeat_rollid";
             chk_repeat_rollid.Size = new Size(186, 21);
@@ -877,14 +850,15 @@ namespace Ritrama2025.Forms
             // txt_errors
             // 
             txt_errors.Font = new Font("Microsoft Sans Serif", 9.75F);
-            txt_errors.Location = new Point(314, 553);
+            txt_errors.ImeMode = ImeMode.Disable;
+            txt_errors.Location = new Point(518, 471);
             txt_errors.Margin = new Padding(4, 5, 4, 5);
             txt_errors.MinimumSize = new Size(1, 16);
             txt_errors.Name = "txt_errors";
             txt_errors.Padding = new Padding(5);
             txt_errors.ReadOnly = true;
             txt_errors.ShowText = false;
-            txt_errors.Size = new Size(177, 22);
+            txt_errors.Size = new Size(137, 22);
             txt_errors.TabIndex = 44;
             txt_errors.Text = "0";
             txt_errors.TextAlignment = ContentAlignment.MiddleLeft;
@@ -895,7 +869,7 @@ namespace Ritrama2025.Forms
             NUMBERS_NOTIFICATIONS.AutoSize = true;
             NUMBERS_NOTIFICATIONS.Font = new Font("Microsoft Sans Serif", 9.75F);
             NUMBERS_NOTIFICATIONS.ForeColor = Color.FromArgb(48, 48, 48);
-            NUMBERS_NOTIFICATIONS.Location = new Point(250, 554);
+            NUMBERS_NOTIFICATIONS.Location = new Point(454, 473);
             NUMBERS_NOTIFICATIONS.Name = "NUMBERS_NOTIFICATIONS";
             NUMBERS_NOTIFICATIONS.Size = new Size(57, 16);
             NUMBERS_NOTIFICATIONS.TabIndex = 43;
@@ -904,14 +878,15 @@ namespace Ritrama2025.Forms
             // txt_filePath
             // 
             txt_filePath.Font = new Font("Microsoft Sans Serif", 9.75F);
-            txt_filePath.Location = new Point(314, 528);
+            txt_filePath.ImeMode = ImeMode.Disable;
+            txt_filePath.Location = new Point(518, 446);
             txt_filePath.Margin = new Padding(4, 5, 4, 5);
             txt_filePath.MinimumSize = new Size(1, 16);
             txt_filePath.Name = "txt_filePath";
             txt_filePath.Padding = new Padding(5);
             txt_filePath.ReadOnly = true;
             txt_filePath.ShowText = false;
-            txt_filePath.Size = new Size(177, 22);
+            txt_filePath.Size = new Size(137, 22);
             txt_filePath.TabIndex = 42;
             txt_filePath.TextAlignment = ContentAlignment.MiddleLeft;
             txt_filePath.Watermark = "";
@@ -921,7 +896,7 @@ namespace Ritrama2025.Forms
             label7.AutoSize = true;
             label7.Font = new Font("Microsoft Sans Serif", 9.75F);
             label7.ForeColor = Color.FromArgb(48, 48, 48);
-            label7.Location = new Point(266, 528);
+            label7.Location = new Point(470, 446);
             label7.Name = "label7";
             label7.Size = new Size(41, 16);
             label7.TabIndex = 41;
@@ -930,14 +905,15 @@ namespace Ritrama2025.Forms
             // txt_fileName
             // 
             txt_fileName.Font = new Font("Microsoft Sans Serif", 9.75F);
-            txt_fileName.Location = new Point(314, 502);
+            txt_fileName.ImeMode = ImeMode.Disable;
+            txt_fileName.Location = new Point(314, 494);
             txt_fileName.Margin = new Padding(4, 5, 4, 5);
             txt_fileName.MinimumSize = new Size(1, 16);
             txt_fileName.Name = "txt_fileName";
             txt_fileName.Padding = new Padding(5);
             txt_fileName.ReadOnly = true;
             txt_fileName.ShowText = false;
-            txt_fileName.Size = new Size(177, 22);
+            txt_fileName.Size = new Size(137, 22);
             txt_fileName.TabIndex = 40;
             txt_fileName.TextAlignment = ContentAlignment.MiddleLeft;
             txt_fileName.Watermark = "";
@@ -947,7 +923,7 @@ namespace Ritrama2025.Forms
             label4.AutoSize = true;
             label4.Font = new Font("Microsoft Sans Serif", 9.75F);
             label4.ForeColor = Color.FromArgb(48, 48, 48);
-            label4.Location = new Point(197, 502);
+            label4.Location = new Point(197, 496);
             label4.Name = "label4";
             label4.Size = new Size(110, 16);
             label4.TabIndex = 39;
@@ -956,14 +932,15 @@ namespace Ritrama2025.Forms
             // txt_warning
             // 
             txt_warning.Font = new Font("Microsoft Sans Serif", 9.75F);
-            txt_warning.Location = new Point(314, 476);
+            txt_warning.ImeMode = ImeMode.Disable;
+            txt_warning.Location = new Point(314, 470);
             txt_warning.Margin = new Padding(4, 5, 4, 5);
             txt_warning.MinimumSize = new Size(1, 16);
             txt_warning.Name = "txt_warning";
             txt_warning.Padding = new Padding(5);
             txt_warning.ReadOnly = true;
             txt_warning.ShowText = false;
-            txt_warning.Size = new Size(177, 22);
+            txt_warning.Size = new Size(137, 22);
             txt_warning.TabIndex = 38;
             txt_warning.TextAlignment = ContentAlignment.MiddleLeft;
             txt_warning.Watermark = "";
@@ -971,14 +948,15 @@ namespace Ritrama2025.Forms
             // txt_number_rows
             // 
             txt_number_rows.Font = new Font("Microsoft Sans Serif", 9.75F);
-            txt_number_rows.Location = new Point(314, 452);
+            txt_number_rows.ImeMode = ImeMode.Disable;
+            txt_number_rows.Location = new Point(314, 446);
             txt_number_rows.Margin = new Padding(4, 5, 4, 5);
             txt_number_rows.MinimumSize = new Size(1, 16);
             txt_number_rows.Name = "txt_number_rows";
             txt_number_rows.Padding = new Padding(5);
             txt_number_rows.ReadOnly = true;
             txt_number_rows.ShowText = false;
-            txt_number_rows.Size = new Size(177, 22);
+            txt_number_rows.Size = new Size(137, 22);
             txt_number_rows.TabIndex = 37;
             txt_number_rows.TextAlignment = ContentAlignment.MiddleLeft;
             txt_number_rows.Watermark = "";
@@ -988,7 +966,7 @@ namespace Ritrama2025.Forms
             label9.AutoSize = true;
             label9.Font = new Font("Microsoft Sans Serif", 9.75F);
             label9.ForeColor = Color.FromArgb(48, 48, 48);
-            label9.Location = new Point(215, 479);
+            label9.Location = new Point(215, 473);
             label9.Name = "label9";
             label9.Size = new Size(92, 16);
             label9.TabIndex = 36;
@@ -999,7 +977,7 @@ namespace Ritrama2025.Forms
             label14.AutoSize = true;
             label14.Font = new Font("Microsoft Sans Serif", 9.75F);
             label14.ForeColor = Color.FromArgb(48, 48, 48);
-            label14.Location = new Point(195, 452);
+            label14.Location = new Point(195, 446);
             label14.Name = "label14";
             label14.Size = new Size(112, 16);
             label14.TabIndex = 35;
@@ -1011,7 +989,7 @@ namespace Ritrama2025.Forms
             groupBox7.Controls.Add(radioButton2);
             groupBox7.Controls.Add(radioButton3);
             groupBox7.Font = new Font("Microsoft Sans Serif", 9.75F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            groupBox7.Location = new Point(11, 452);
+            groupBox7.Location = new Point(11, 434);
             groupBox7.Margin = new Padding(4, 5, 4, 5);
             groupBox7.MinimumSize = new Size(1, 1);
             groupBox7.Name = "groupBox7";
@@ -1026,18 +1004,19 @@ namespace Ritrama2025.Forms
             // 
             radioButton1.AutoSize = true;
             radioButton1.Font = new Font("Microsoft Sans Serif", 9.75F);
-            radioButton1.Location = new Point(6, 63);
+            radioButton1.Location = new Point(6, 64);
             radioButton1.MinimumSize = new Size(1, 1);
             radioButton1.Name = "radioButton1";
             radioButton1.Size = new Size(69, 21);
             radioButton1.TabIndex = 10;
             radioButton1.Text = "Roll-Id";
+            radioButton1.CheckedChanged += radioButton1_CheckedChanged;
             // 
             // radioButton2
             // 
             radioButton2.AutoSize = true;
             radioButton2.Font = new Font("Microsoft Sans Serif", 9.75F);
-            radioButton2.Location = new Point(6, 41);
+            radioButton2.Location = new Point(6, 45);
             radioButton2.MinimumSize = new Size(1, 1);
             radioButton2.Name = "radioButton2";
             radioButton2.Size = new Size(136, 21);
@@ -1048,7 +1027,7 @@ namespace Ritrama2025.Forms
             // 
             radioButton3.AutoSize = true;
             radioButton3.Font = new Font("Microsoft Sans Serif", 9.75F);
-            radioButton3.Location = new Point(6, 22);
+            radioButton3.Location = new Point(6, 26);
             radioButton3.MinimumSize = new Size(1, 1);
             radioButton3.Name = "radioButton3";
             radioButton3.Size = new Size(93, 21);
@@ -1058,10 +1037,10 @@ namespace Ritrama2025.Forms
             // btn_saveDatabase
             // 
             btn_saveDatabase.Font = new Font("Microsoft Sans Serif", 9.75F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            btn_saveDatabase.Location = new Point(829, 104);
+            btn_saveDatabase.Location = new Point(829, 93);
             btn_saveDatabase.MinimumSize = new Size(1, 1);
             btn_saveDatabase.Name = "btn_saveDatabase";
-            btn_saveDatabase.Size = new Size(145, 64);
+            btn_saveDatabase.Size = new Size(145, 53);
             btn_saveDatabase.TabIndex = 33;
             btn_saveDatabase.Text = "Guardar BD";
             btn_saveDatabase.TipsFont = new Font("Microsoft Sans Serif", 9F);
@@ -1073,7 +1052,7 @@ namespace Ritrama2025.Forms
             btn_load_data.Location = new Point(829, 35);
             btn_load_data.MinimumSize = new Size(1, 1);
             btn_load_data.Name = "btn_load_data";
-            btn_load_data.Size = new Size(145, 63);
+            btn_load_data.Size = new Size(145, 52);
             btn_load_data.TabIndex = 32;
             btn_load_data.Text = "Cargar Datos";
             btn_load_data.TipsFont = new Font("Microsoft Sans Serif", 9F);
@@ -1085,21 +1064,22 @@ namespace Ritrama2025.Forms
             Grid_Items.AllowUserToDeleteRows = false;
             Grid_Items.AllowUserToOrderColumns = true;
             Grid_Items.AllowUserToResizeRows = false;
+            Grid_Items.Anchor = AnchorStyles.None;
             Grid_Items.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.AllCells;
             Grid_Items.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
-            Grid_Items.Location = new Point(11, 242);
+            Grid_Items.Location = new Point(11, 212);
             Grid_Items.MultiSelect = false;
             Grid_Items.Name = "Grid_Items";
             Grid_Items.ReadOnly = true;
             Grid_Items.RowHeadersWidth = 32;
             Grid_Items.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-            Grid_Items.Size = new Size(811, 197);
+            Grid_Items.Size = new Size(963, 214);
             Grid_Items.TabIndex = 30;
             // 
             // btn_search
             // 
             btn_search.Font = new Font("Microsoft Sans Serif", 12F);
-            btn_search.Location = new Point(404, 207);
+            btn_search.Location = new Point(404, 178);
             btn_search.MinimumSize = new Size(1, 1);
             btn_search.Name = "btn_search";
             btn_search.Size = new Size(87, 26);
@@ -1110,7 +1090,7 @@ namespace Ritrama2025.Forms
             // textBox1
             // 
             textBox1.Font = new Font("Microsoft Sans Serif", 12F);
-            textBox1.Location = new Point(177, 207);
+            textBox1.Location = new Point(177, 181);
             textBox1.Margin = new Padding(4, 5, 4, 5);
             textBox1.MinimumSize = new Size(1, 16);
             textBox1.Name = "textBox1";
@@ -1126,7 +1106,7 @@ namespace Ritrama2025.Forms
             label6.AutoSize = true;
             label6.Font = new Font("Microsoft Sans Serif", 12F);
             label6.ForeColor = Color.FromArgb(48, 48, 48);
-            label6.Location = new Point(11, 219);
+            label6.Location = new Point(11, 182);
             label6.Name = "label6";
             label6.Size = new Size(159, 20);
             label6.TabIndex = 27;
@@ -1144,7 +1124,7 @@ namespace Ritrama2025.Forms
             groupBox5.MinimumSize = new Size(1, 1);
             groupBox5.Name = "groupBox5";
             groupBox5.Padding = new Padding(0, 32, 0, 0);
-            groupBox5.Size = new Size(313, 213);
+            groupBox5.Size = new Size(313, 178);
             groupBox5.TabIndex = 7;
             groupBox5.TabStop = false;
             groupBox5.Text = "Inicializar Tabla";
@@ -1155,7 +1135,7 @@ namespace Ritrama2025.Forms
             label16.AutoSize = true;
             label16.Font = new Font("Microsoft Sans Serif", 9.75F, FontStyle.Regular, GraphicsUnit.Point, 0);
             label16.ForeColor = Color.FromArgb(48, 48, 48);
-            label16.Location = new Point(86, 118);
+            label16.Location = new Point(9, 90);
             label16.Name = "label16";
             label16.Size = new Size(120, 16);
             label16.TabIndex = 49;
@@ -1170,12 +1150,12 @@ namespace Ritrama2025.Forms
             cbo_tabla.ItemHoverColor = Color.FromArgb(155, 200, 255);
             cbo_tabla.Items.AddRange(new object[] { "Master", "Rollo Cortados" });
             cbo_tabla.ItemSelectForeColor = Color.FromArgb(235, 243, 255);
-            cbo_tabla.Location = new Point(86, 139);
+            cbo_tabla.Location = new Point(9, 112);
             cbo_tabla.Margin = new Padding(4, 5, 4, 5);
             cbo_tabla.MinimumSize = new Size(63, 0);
             cbo_tabla.Name = "cbo_tabla";
             cbo_tabla.Padding = new Padding(0, 0, 30, 2);
-            cbo_tabla.Size = new Size(223, 28);
+            cbo_tabla.Size = new Size(149, 28);
             cbo_tabla.SymbolSize = 24;
             cbo_tabla.TabIndex = 49;
             cbo_tabla.TextAlignment = ContentAlignment.MiddleLeft;
@@ -1185,16 +1165,16 @@ namespace Ritrama2025.Forms
             // 
             label22.Font = new Font("Microsoft Sans Serif", 9.75F, FontStyle.Regular, GraphicsUnit.Point, 0);
             label22.ForeColor = Color.FromArgb(48, 48, 48);
-            label22.Location = new Point(9, 37);
+            label22.Location = new Point(9, 29);
             label22.Name = "label22";
-            label22.Size = new Size(301, 73);
+            label22.Size = new Size(301, 55);
             label22.TabIndex = 38;
             label22.Text = "Este proceso es delicado porque borra todos los datos de los inventarios de master, debe estar seguro porque es un proceso irreversible.\r\n\r\n";
             // 
             // btn_dropmaster
             // 
             btn_dropmaster.Font = new Font("Microsoft Sans Serif", 9.75F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            btn_dropmaster.Location = new Point(86, 173);
+            btn_dropmaster.Location = new Point(165, 112);
             btn_dropmaster.MinimumSize = new Size(1, 1);
             btn_dropmaster.Name = "btn_dropmaster";
             btn_dropmaster.Size = new Size(136, 29);
@@ -1221,12 +1201,12 @@ namespace Ritrama2025.Forms
             groupBox2.Controls.Add(rad_graphics);
             groupBox2.Controls.Add(rad_master);
             groupBox2.Font = new Font("Microsoft Sans Serif", 9.75F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            groupBox2.Location = new Point(7, 140);
+            groupBox2.Location = new Point(7, 120);
             groupBox2.Margin = new Padding(4, 5, 4, 5);
             groupBox2.MinimumSize = new Size(1, 1);
             groupBox2.Name = "groupBox2";
             groupBox2.Padding = new Padding(0, 32, 0, 0);
-            groupBox2.Size = new Size(484, 62);
+            groupBox2.Size = new Size(484, 55);
             groupBox2.TabIndex = 6;
             groupBox2.TabStop = false;
             groupBox2.Text = "Tipo Producto";
@@ -1236,7 +1216,7 @@ namespace Ritrama2025.Forms
             // 
             rad_rollos.AutoSize = true;
             rad_rollos.Font = new Font("Microsoft Sans Serif", 9.75F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            rad_rollos.Location = new Point(281, 33);
+            rad_rollos.Location = new Point(281, 24);
             rad_rollos.MinimumSize = new Size(1, 1);
             rad_rollos.Name = "rad_rollos";
             rad_rollos.Size = new Size(113, 21);
@@ -1248,7 +1228,7 @@ namespace Ritrama2025.Forms
             // 
             rad_hojas.AutoSize = true;
             rad_hojas.Font = new Font("Microsoft Sans Serif", 9.75F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            rad_hojas.Location = new Point(202, 33);
+            rad_hojas.Location = new Point(202, 24);
             rad_hojas.MinimumSize = new Size(1, 1);
             rad_hojas.Name = "rad_hojas";
             rad_hojas.Size = new Size(66, 21);
@@ -1259,7 +1239,7 @@ namespace Ritrama2025.Forms
             // 
             rad_graphics.AutoSize = true;
             rad_graphics.Font = new Font("Microsoft Sans Serif", 9.75F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            rad_graphics.Location = new Point(100, 33);
+            rad_graphics.Location = new Point(100, 24);
             rad_graphics.MinimumSize = new Size(1, 1);
             rad_graphics.Name = "rad_graphics";
             rad_graphics.Size = new Size(84, 21);
@@ -1270,7 +1250,7 @@ namespace Ritrama2025.Forms
             // 
             rad_master.AutoSize = true;
             rad_master.Font = new Font("Microsoft Sans Serif", 9.75F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            rad_master.Location = new Point(13, 33);
+            rad_master.Location = new Point(13, 24);
             rad_master.MinimumSize = new Size(1, 1);
             rad_master.Name = "rad_master";
             rad_master.Size = new Size(71, 21);
@@ -1281,7 +1261,7 @@ namespace Ritrama2025.Forms
             // btn_load_sheet
             // 
             btn_load_sheet.Font = new Font("Microsoft Sans Serif", 9.75F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            btn_load_sheet.Location = new Point(375, 35);
+            btn_load_sheet.Location = new Point(375, 30);
             btn_load_sheet.MinimumSize = new Size(1, 1);
             btn_load_sheet.Name = "btn_load_sheet";
             btn_load_sheet.Size = new Size(116, 38);
@@ -1293,7 +1273,7 @@ namespace Ritrama2025.Forms
             // btn_plantilla
             // 
             btn_plantilla.Font = new Font("Microsoft Sans Serif", 9F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            btn_plantilla.Location = new Point(375, 79);
+            btn_plantilla.Location = new Point(375, 71);
             btn_plantilla.MinimumSize = new Size(1, 1);
             btn_plantilla.Name = "btn_plantilla";
             btn_plantilla.Size = new Size(130, 46);
@@ -1307,7 +1287,7 @@ namespace Ritrama2025.Forms
             uiLabel3.AutoSize = true;
             uiLabel3.Font = new Font("Microsoft Sans Serif", 9.75F, FontStyle.Regular, GraphicsUnit.Point, 0);
             uiLabel3.ForeColor = Color.FromArgb(48, 48, 48);
-            uiLabel3.Location = new Point(11, 78);
+            uiLabel3.Location = new Point(11, 71);
             uiLabel3.Name = "uiLabel3";
             uiLabel3.Size = new Size(132, 16);
             uiLabel3.TabIndex = 3;
@@ -1316,7 +1296,8 @@ namespace Ritrama2025.Forms
             // txt_file_path
             // 
             txt_file_path.Font = new Font("Microsoft Sans Serif", 12F);
-            txt_file_path.Location = new Point(11, 103);
+            txt_file_path.ImeMode = ImeMode.Disable;
+            txt_file_path.Location = new Point(11, 88);
             txt_file_path.Margin = new Padding(4, 5, 4, 5);
             txt_file_path.MinimumSize = new Size(1, 16);
             txt_file_path.Name = "txt_file_path";
@@ -1342,7 +1323,8 @@ namespace Ritrama2025.Forms
             // txt_file_name
             // 
             txt_file_name.Font = new Font("Microsoft Sans Serif", 12F);
-            txt_file_name.Location = new Point(11, 47);
+            txt_file_name.ImeMode = ImeMode.Disable;
+            txt_file_name.Location = new Point(11, 42);
             txt_file_name.Margin = new Padding(4, 5, 4, 5);
             txt_file_name.MinimumSize = new Size(1, 16);
             txt_file_name.Name = "txt_file_name";
@@ -1354,15 +1336,48 @@ namespace Ritrama2025.Forms
             txt_file_name.TextAlignment = ContentAlignment.MiddleLeft;
             txt_file_name.Watermark = "";
             // 
+            // panel_loading_carga
+            // 
+            panel_loading_carga.Controls.Add(text_loadingindicator_carga);
+            panel_loading_carga.Controls.Add(pictureBox7);
+            panel_loading_carga.Location = new Point(790, 220);
+            panel_loading_carga.Name = "panel_loading_carga";
+            panel_loading_carga.Size = new Size(200, 88);
+            panel_loading_carga.TabIndex = 50;
+            panel_loading_carga.Visible = false;
+            // 
+            // text_loadingindicator_carga
+            // 
+            text_loadingindicator_carga.AutoSize = true;
+            text_loadingindicator_carga.Font = new Font("Microsoft Sans Serif", 12F);
+            text_loadingindicator_carga.ForeColor = Color.FromArgb(48, 48, 48);
+            text_loadingindicator_carga.Location = new Point(90, 37);
+            text_loadingindicator_carga.Name = "text_loadingindicator_carga";
+            text_loadingindicator_carga.Size = new Size(78, 20);
+            text_loadingindicator_carga.TabIndex = 1;
+            text_loadingindicator_carga.Text = "Loading...";
+            // 
+            // pictureBox7
+            // 
+            pictureBox7.Image = (Image)resources.GetObject("pictureBox7.Image");
+            pictureBox7.Location = new Point(13, 12);
+            pictureBox7.Name = "pictureBox7";
+            pictureBox7.Size = new Size(64, 64);
+            pictureBox7.SizeMode = PictureBoxSizeMode.AutoSize;
+            pictureBox7.TabIndex = 0;
+            pictureBox7.TabStop = false;
+            pictureBox7.WaitOnLoad = true;
+            // 
             // tabPage6
             // 
+            tabPage6.AutoScroll = true;
             tabPage6.BackColor = Color.FromArgb(240, 250, 230);
             tabPage6.Controls.Add(ComboPrinters);
             tabPage6.Controls.Add(label13);
             tabPage6.ImageIndex = 4;
-            tabPage6.Location = new Point(0, 72);
+            tabPage6.Location = new Point(0, 30);
             tabPage6.Name = "tabPage6";
-            tabPage6.Size = new Size(200, 28);
+            tabPage6.Size = new Size(200, 70);
             tabPage6.TabIndex = 5;
             tabPage6.Text = "Notificaciones";
             // 
@@ -1416,9 +1431,9 @@ namespace Ritrama2025.Forms
             // pictureBox6
             // 
             pictureBox6.Image = Properties.Resources.procurement_48px;
-            pictureBox6.Location = new Point(252, 12);
+            pictureBox6.Location = new Point(302, -6);
             pictureBox6.Name = "pictureBox6";
-            pictureBox6.Size = new Size(50, 50);
+            pictureBox6.Size = new Size(50, 48);
             pictureBox6.TabIndex = 5;
             pictureBox6.TabStop = false;
             // 
@@ -1461,18 +1476,18 @@ namespace Ritrama2025.Forms
             PANEL_TITULO.Dock = DockStyle.Top;
             PANEL_TITULO.Location = new Point(0, 35);
             PANEL_TITULO.Name = "PANEL_TITULO";
-            PANEL_TITULO.Size = new Size(1211, 74);
+            PANEL_TITULO.Size = new Size(1026, 43);
             PANEL_TITULO.TabIndex = 1;
             // 
             // uiLabel1
             // 
             uiLabel1.AutoSize = true;
-            uiLabel1.Font = new Font("Impact", 24F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            uiLabel1.Font = new Font("Impact", 15.75F, FontStyle.Regular, GraphicsUnit.Point, 0);
             uiLabel1.ForeColor = Color.FromArgb(48, 48, 48);
             uiLabel1.LiveSetting = System.Windows.Forms.Automation.AutomationLiveSetting.Polite;
-            uiLabel1.Location = new Point(310, 20);
+            uiLabel1.Location = new Point(368, 9);
             uiLabel1.Name = "uiLabel1";
-            uiLabel1.Size = new Size(348, 39);
+            uiLabel1.Size = new Size(214, 26);
             uiLabel1.TabIndex = 28;
             uiLabel1.Text = "MODULO DE INVENTARIOS";
             // 
@@ -1488,13 +1503,15 @@ namespace Ritrama2025.Forms
             // 
             // barra_herramientas
             // 
+            barra_herramientas.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             barra_herramientas.AutoSize = false;
             barra_herramientas.BackColor = Color.LightGray;
+            barra_herramientas.Dock = DockStyle.None;
             barra_herramientas.Items.AddRange(new ToolStripItem[] { toolStripButton2, toolStripButton3, toolStripButton4, toolStripButton5, toolStripButton6, toolStripButton1 });
-            barra_herramientas.Location = new Point(0, 109);
+            barra_herramientas.Location = new Point(0, 78);
             barra_herramientas.Name = "barra_herramientas";
             barra_herramientas.RenderMode = ToolStripRenderMode.Professional;
-            barra_herramientas.Size = new Size(1211, 60);
+            barra_herramientas.Size = new Size(1026, 60);
             barra_herramientas.TabIndex = 2;
             barra_herramientas.Text = "toolStrip1";
             barra_herramientas.ItemClicked += ToolStrip1_ItemClicked;
@@ -1575,12 +1592,13 @@ namespace Ritrama2025.Forms
             // Frm_Inventarios
             // 
             AutoScaleMode = AutoScaleMode.None;
-            ClientSize = new Size(1211, 924);
+            ClientSize = new Size(1026, 799);
             Controls.Add(TabPages_Inventario);
             Controls.Add(barra_herramientas);
             Controls.Add(PANEL_TITULO);
             Font = new Font("Microsoft Sans Serif", 9F, FontStyle.Regular, GraphicsUnit.Point, 0);
             Icon = (Icon)resources.GetObject("$this.Icon");
+            Movable = false;
             Name = "Frm_Inventarios";
             Text = "Control de Inventarios:";
             ZoomScaleRect = new Rectangle(15, 15, 1030, 924);
@@ -1607,8 +1625,6 @@ namespace Ritrama2025.Forms
             tabPage5.ResumeLayout(false);
             groupBox1.ResumeLayout(false);
             groupBox1.PerformLayout();
-            groupBox9.ResumeLayout(false);
-            groupBox9.PerformLayout();
             groupBox8.ResumeLayout(false);
             groupBox8.PerformLayout();
             groupBox7.ResumeLayout(false);
@@ -1618,6 +1634,9 @@ namespace Ritrama2025.Forms
             groupBox5.PerformLayout();
             groupBox2.ResumeLayout(false);
             groupBox2.PerformLayout();
+            panel_loading_carga.ResumeLayout(false);
+            panel_loading_carga.PerformLayout();
+            ((System.ComponentModel.ISupportInitialize)pictureBox7).EndInit();
             tabPage6.ResumeLayout(false);
             tabPage6.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)pictureBox6).EndInit();
@@ -1711,14 +1730,14 @@ namespace Ritrama2025.Forms
         private UIGroupBox groupBox8;
         private UICheckBox chk_valid_products;
         private UICheckBox chk_repeat_rollid;
-        private UIGroupBox groupBox9;
-        private UIButton btn_accion;
         private UICheckBox chk_saveproductsnotfound;
         private UIRichTextBox txt_log_notifications;
-        private UILabel label15;
         private Panel panel_loading;
         private UILabel text_loadingindicator;
         private PictureBox pictureBox2;
+        private Panel panel_loading_carga;
+        private UILabel text_loadingindicator_carga;
+        private PictureBox pictureBox7;
         private UIButton btn_clearGrid;
         private UIComboBox cbo_tabla;
         private UILabel label16;

@@ -432,10 +432,13 @@ namespace Ritrama2025.Forms
             // 
             // txt_rollid_1
             // 
+            txt_rollid_1.FillColor = Color.White;
             resources.ApplyResources(txt_rollid_1, "txt_rollid_1");
             txt_rollid_1.Name = "txt_rollid_1";
             txt_rollid_1.ReadOnly = true;
+            txt_rollid_1.RectColor = Color.FromArgb(110, 190, 110);
             txt_rollid_1.ShowText = false;
+            txt_rollid_1.Style = Sunny.UI.UIStyle.Custom;
             txt_rollid_1.TextAlignment = ContentAlignment.MiddleLeft;
             txt_rollid_1.Watermark = "";
             // 
@@ -452,10 +455,13 @@ namespace Ritrama2025.Forms
             // 
             // txt_width1
             // 
+            txt_width1.FillColor = Color.White;
             resources.ApplyResources(txt_width1, "txt_width1");
             txt_width1.Name = "txt_width1";
             txt_width1.ReadOnly = true;
+            txt_width1.RectColor = Color.FromArgb(110, 190, 110);
             txt_width1.ShowText = false;
+            txt_width1.Style = Sunny.UI.UIStyle.Custom;
             txt_width1.TextAlignment = ContentAlignment.MiddleLeft;
             txt_width1.Watermark = "";
             // 
@@ -466,10 +472,13 @@ namespace Ritrama2025.Forms
             // 
             // txt_length1
             // 
+            txt_length1.FillColor = Color.White;
             resources.ApplyResources(txt_length1, "txt_length1");
             txt_length1.Name = "txt_length1";
             txt_length1.ReadOnly = true;
+            txt_length1.RectColor = Color.FromArgb(110, 190, 110);
             txt_length1.ShowText = false;
+            txt_length1.Style = Sunny.UI.UIStyle.Custom;
             txt_length1.TextAlignment = ContentAlignment.MiddleLeft;
             txt_length1.Watermark = "";
             // 
@@ -563,28 +572,37 @@ namespace Ritrama2025.Forms
             // 
             // txt_rollid_2
             // 
+            txt_rollid_2.FillColor = Color.White;
             resources.ApplyResources(txt_rollid_2, "txt_rollid_2");
             txt_rollid_2.Name = "txt_rollid_2";
             txt_rollid_2.ReadOnly = true;
+            txt_rollid_2.RectColor = Color.FromArgb(110, 190, 110);
             txt_rollid_2.ShowText = false;
+            txt_rollid_2.Style = Sunny.UI.UIStyle.Custom;
             txt_rollid_2.TextAlignment = ContentAlignment.MiddleLeft;
             txt_rollid_2.Watermark = "";
             // 
             // txt_length2
             // 
+            txt_length2.FillColor = Color.White;
             resources.ApplyResources(txt_length2, "txt_length2");
             txt_length2.Name = "txt_length2";
             txt_length2.ReadOnly = true;
+            txt_length2.RectColor = Color.FromArgb(110, 190, 110);
             txt_length2.ShowText = false;
+            txt_length2.Style = Sunny.UI.UIStyle.Custom;
             txt_length2.TextAlignment = ContentAlignment.MiddleLeft;
             txt_length2.Watermark = "";
             // 
             // txt_width2
             // 
+            txt_width2.FillColor = Color.White;
             resources.ApplyResources(txt_width2, "txt_width2");
             txt_width2.Name = "txt_width2";
             txt_width2.ReadOnly = true;
+            txt_width2.RectColor = Color.FromArgb(110, 190, 110);
             txt_width2.ShowText = false;
+            txt_width2.Style = Sunny.UI.UIStyle.Custom;
             txt_width2.TextAlignment = ContentAlignment.MiddleLeft;
             txt_width2.Watermark = "";
             // 
@@ -747,19 +765,19 @@ namespace Ritrama2025.Forms
             // 
             // txt_cust_name
             // 
-            txt_cust_name.ButtonFillColor = Color.FromArgb(220, 155, 40);
-            txt_cust_name.ButtonFillHoverColor = Color.FromArgb(227, 175, 83);
-            txt_cust_name.ButtonFillPressColor = Color.FromArgb(176, 124, 32);
-            txt_cust_name.ButtonRectColor = Color.FromArgb(220, 155, 40);
-            txt_cust_name.ButtonRectHoverColor = Color.FromArgb(227, 175, 83);
-            txt_cust_name.ButtonRectPressColor = Color.FromArgb(176, 124, 32);
+            txt_cust_name.ButtonFillColor = Color.FromArgb(110, 190, 40);
+            txt_cust_name.ButtonFillHoverColor = Color.FromArgb(150, 210, 120);
+            txt_cust_name.ButtonFillPressColor = Color.FromArgb(80, 150, 30);
+            txt_cust_name.ButtonRectColor = Color.FromArgb(110, 190, 40);
+            txt_cust_name.ButtonRectHoverColor = Color.FromArgb(150, 210, 120);
+            txt_cust_name.ButtonRectPressColor = Color.FromArgb(80, 150, 30);
             txt_cust_name.ButtonStyleInherited = false;
-            txt_cust_name.FillColor2 = Color.FromArgb(253, 249, 241);
+            txt_cust_name.FillColor2 = Color.FromArgb(245, 251, 241);
             resources.ApplyResources(txt_cust_name, "txt_cust_name");
             txt_cust_name.Name = "txt_cust_name";
             txt_cust_name.ReadOnly = true;
-            txt_cust_name.RectColor = Color.FromArgb(220, 155, 40);
-            txt_cust_name.ScrollBarColor = Color.FromArgb(220, 155, 40);
+            txt_cust_name.RectColor = Color.FromArgb(110, 190, 40);
+            txt_cust_name.ScrollBarColor = Color.FromArgb(110, 190, 40);
             txt_cust_name.ScrollBarStyleInherited = false;
             txt_cust_name.ShowText = false;
             txt_cust_name.Style = Sunny.UI.UIStyle.Custom;
@@ -850,7 +868,7 @@ namespace Ritrama2025.Forms
             grid_cortes.AllowUserToOrderColumns = true;
             grid_cortes.AllowUserToResizeColumns = false;
             grid_cortes.AllowUserToResizeRows = false;
-            dataGridViewCellStyle11.BackColor = Color.FromArgb(255, 239, 230);
+            dataGridViewCellStyle11.BackColor = Color.FromArgb(225, 240, 210);
             grid_cortes.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle11;
             grid_cortes.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.AllCells;
             grid_cortes.BackgroundColor = Color.White;
@@ -858,10 +876,10 @@ namespace Ritrama2025.Forms
             grid_cortes.CellBorderStyle = DataGridViewCellBorderStyle.SingleVertical;
             grid_cortes.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
             dataGridViewCellStyle12.Alignment = DataGridViewContentAlignment.MiddleCenter;
-            dataGridViewCellStyle12.BackColor = Color.FromArgb(235, 109, 14);
+            dataGridViewCellStyle12.BackColor = Color.FromArgb(110, 190, 40);
             dataGridViewCellStyle12.Font = new Font("Microsoft Sans Serif", 12F);
             dataGridViewCellStyle12.ForeColor = Color.White;
-            dataGridViewCellStyle12.SelectionBackColor = Color.FromArgb(235, 109, 14);
+            dataGridViewCellStyle12.SelectionBackColor = Color.FromArgb(110, 190, 40);
             dataGridViewCellStyle12.SelectionForeColor = SystemColors.HighlightText;
             dataGridViewCellStyle12.WrapMode = DataGridViewTriState.True;
             grid_cortes.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle12;
@@ -870,7 +888,7 @@ namespace Ritrama2025.Forms
             dataGridViewCellStyle13.BackColor = SystemColors.Window;
             dataGridViewCellStyle13.Font = new Font("Microsoft Sans Serif", 12F);
             dataGridViewCellStyle13.ForeColor = Color.FromArgb(48, 48, 48);
-            dataGridViewCellStyle13.SelectionBackColor = Color.FromArgb(235, 109, 14);
+            dataGridViewCellStyle13.SelectionBackColor = Color.FromArgb(110, 190, 40);
             dataGridViewCellStyle13.SelectionForeColor = SystemColors.HighlightText;
             dataGridViewCellStyle13.WrapMode = DataGridViewTriState.False;
             grid_cortes.DefaultCellStyle = dataGridViewCellStyle13;
@@ -881,10 +899,10 @@ namespace Ritrama2025.Forms
             grid_cortes.ReadOnly = true;
             grid_cortes.RowHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
             dataGridViewCellStyle14.Alignment = DataGridViewContentAlignment.MiddleLeft;
-            dataGridViewCellStyle14.BackColor = Color.FromArgb(255, 239, 230);
+            dataGridViewCellStyle14.BackColor = Color.FromArgb(225, 240, 210);
             dataGridViewCellStyle14.Font = new Font("Microsoft Sans Serif", 12F);
             dataGridViewCellStyle14.ForeColor = Color.FromArgb(48, 48, 48);
-            dataGridViewCellStyle14.SelectionBackColor = Color.FromArgb(235, 109, 14);
+            dataGridViewCellStyle14.SelectionBackColor = Color.FromArgb(110, 190, 40);
             dataGridViewCellStyle14.SelectionForeColor = Color.White;
             dataGridViewCellStyle14.WrapMode = DataGridViewTriState.True;
             grid_cortes.RowHeadersDefaultCellStyle = dataGridViewCellStyle14;
@@ -892,7 +910,7 @@ namespace Ritrama2025.Forms
             dataGridViewCellStyle15.Font = new Font("Microsoft Sans Serif", 12F);
             grid_cortes.RowsDefaultCellStyle = dataGridViewCellStyle15;
             grid_cortes.SelectedIndex = -1;
-            grid_cortes.StripeOddColor = Color.FromArgb(255, 239, 230);
+            grid_cortes.StripeOddColor = Color.FromArgb(225, 240, 210);
             grid_cortes.CellEndEdit += Grid_cortes_CellEndEdit;
             grid_cortes.DataError += Grid_cortes_DataError;
             // 
@@ -976,16 +994,16 @@ namespace Ritrama2025.Forms
             grid_items.AllowUserToAddRows = false;
             grid_items.AllowUserToDeleteRows = false;
             grid_items.AllowUserToResizeRows = false;
-            dataGridViewCellStyle16.BackColor = Color.FromArgb(255, 239, 230);
+            dataGridViewCellStyle16.BackColor = Color.FromArgb(225, 240, 210);
             grid_items.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle16;
             grid_items.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.AllCells;
             grid_items.BackgroundColor = Color.White;
             grid_items.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
             dataGridViewCellStyle17.Alignment = DataGridViewContentAlignment.MiddleCenter;
-            dataGridViewCellStyle17.BackColor = Color.FromArgb(235, 109, 14);
+            dataGridViewCellStyle17.BackColor = Color.FromArgb(110, 190, 40);
             dataGridViewCellStyle17.Font = new Font("Microsoft Sans Serif", 12F);
             dataGridViewCellStyle17.ForeColor = Color.White;
-            dataGridViewCellStyle17.SelectionBackColor = Color.FromArgb(235, 109, 14);
+            dataGridViewCellStyle17.SelectionBackColor = Color.FromArgb(110, 190, 40);
             dataGridViewCellStyle17.SelectionForeColor = SystemColors.HighlightText;
             dataGridViewCellStyle17.WrapMode = DataGridViewTriState.True;
             grid_items.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle17;
@@ -994,7 +1012,7 @@ namespace Ritrama2025.Forms
             dataGridViewCellStyle18.BackColor = SystemColors.Window;
             dataGridViewCellStyle18.Font = new Font("Microsoft Sans Serif", 12F);
             dataGridViewCellStyle18.ForeColor = Color.FromArgb(48, 48, 48);
-            dataGridViewCellStyle18.SelectionBackColor = Color.FromArgb(235, 109, 14);
+            dataGridViewCellStyle18.SelectionBackColor = Color.FromArgb(110, 190, 40);
             dataGridViewCellStyle18.SelectionForeColor = SystemColors.HighlightText;
             dataGridViewCellStyle18.WrapMode = DataGridViewTriState.False;
             grid_items.DefaultCellStyle = dataGridViewCellStyle18;
@@ -1006,10 +1024,10 @@ namespace Ritrama2025.Forms
             grid_items.ReadOnly = true;
             grid_items.RowHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
             dataGridViewCellStyle19.Alignment = DataGridViewContentAlignment.MiddleLeft;
-            dataGridViewCellStyle19.BackColor = Color.FromArgb(255, 239, 230);
+            dataGridViewCellStyle19.BackColor = Color.FromArgb(225, 240, 210);
             dataGridViewCellStyle19.Font = new Font("Microsoft Sans Serif", 12F);
             dataGridViewCellStyle19.ForeColor = Color.FromArgb(48, 48, 48);
-            dataGridViewCellStyle19.SelectionBackColor = Color.FromArgb(235, 109, 14);
+            dataGridViewCellStyle19.SelectionBackColor = Color.FromArgb(110, 190, 40);
             dataGridViewCellStyle19.SelectionForeColor = Color.White;
             dataGridViewCellStyle19.WrapMode = DataGridViewTriState.True;
             grid_items.RowHeadersDefaultCellStyle = dataGridViewCellStyle19;
@@ -1017,7 +1035,7 @@ namespace Ritrama2025.Forms
             dataGridViewCellStyle20.Font = new Font("Microsoft Sans Serif", 12F);
             grid_items.RowsDefaultCellStyle = dataGridViewCellStyle20;
             grid_items.SelectedIndex = -1;
-            grid_items.StripeOddColor = Color.FromArgb(255, 239, 230);
+            grid_items.StripeOddColor = Color.FromArgb(225, 240, 210);
             grid_items.DataError += Grid_items_DataError;
             // 
             // txt_step
@@ -1278,9 +1296,9 @@ namespace Ritrama2025.Forms
             // FrmOrdenCorte
             // 
             AutoScaleMode = AutoScaleMode.None;
-            BackColor = Color.FromArgb(253, 249, 241);
+            BackColor = Color.FromArgb(245, 251, 241);
             resources.ApplyResources(this, "$this");
-            ControlBoxFillHoverColor = Color.FromArgb(227, 175, 83);
+            ControlBoxFillHoverColor = Color.FromArgb(150, 210, 120);
             Controls.Add(Icon_Anulado);
             Controls.Add(label39);
             Controls.Add(label38);
@@ -1395,7 +1413,7 @@ namespace Ritrama2025.Forms
             Controls.Add(BARRA_TITULO);
             Controls.Add(toolStrip1);
             Name = "FrmOrdenCorte";
-            RectColor = Color.FromArgb(220, 155, 40);
+            RectColor = Color.FromArgb(110, 190, 40);
             Style = Sunny.UI.UIStyle.Custom;
             TextAlignment = StringAlignment.Center;
             TitleColor = Color.FromArgb(110, 190, 40);

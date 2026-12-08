@@ -442,7 +442,8 @@ public class FrmUsuariosDatosTests
 
             Grid(form).Rows.Count.Should().Be(0);
             ResumenTotal(form).Should().Be("Usuarios registrados: 0");
-            reportado.Should().Contain("Usuarios").And.Contain("sin conexion");
+            // El nombre de la tabla viaja como identificador SQL en minúscula: [usuarios].
+            reportado.Should().Contain("Error SQL en tabla [usuarios]").And.Contain("sin conexion");
         }
         finally
         {

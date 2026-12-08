@@ -1,59 +1,68 @@
 {
-  "version": 1,
   "skills": {
     "dotnet-agent-gotchas": {
-      "source": "wshaddix/dotnet-skills",
-      "sourceType": "github",
+      "commit": "09da68dc1f3c06f3bde05f49a6301c75478ab123",
+      "computedHash": "d73ea61d66a41761ce61c54afe32856d7062429bd5a5dfb8c644f121ccf0cca6",
       "skillPath": "skills/dotnet-agent-gotchas/SKILL.md",
-      "computedHash": "d31588a133f430940727eb6cb61ad54be934e5869bbf93af27f0eed1cf398262"
+      "source": "wshaddix/dotnet-skills",
+      "sourceType": "github"
     },
     "dotnet-data-access-strategy": {
-      "source": "wshaddix/dotnet-skills",
-      "sourceType": "github",
+      "commit": "09da68dc1f3c06f3bde05f49a6301c75478ab123",
+      "computedHash": "cba61cf12f157757e0ade162f28c549fb6ac9c31255a91d05ee01b30083bac79",
       "skillPath": "skills/dotnet-data-access-strategy/SKILL.md",
-      "computedHash": "bc78e1d7d83174c19f3b4b9622874b03e34c2711c65ff5c44bf23b7df83401af"
+      "source": "wshaddix/dotnet-skills",
+      "sourceType": "github"
     },
     "dotnet-modernize": {
-      "source": "wshaddix/dotnet-skills",
-      "sourceType": "github",
+      "commit": "09da68dc1f3c06f3bde05f49a6301c75478ab123",
+      "computedHash": "a5a27e7139227868728f97007e3a6b6d24f20a33b0dab5789fd9f4de32d22c65",
       "skillPath": "skills/dotnet-modernize/SKILL.md",
-      "computedHash": "208afa4ccd3127dc3cdf027aad94724cc40db2bfdeaba78e76cfd66f5d7be1ef"
+      "source": "wshaddix/dotnet-skills",
+      "sourceType": "github"
     },
     "dotnet-msix": {
-      "source": "wshaddix/dotnet-skills",
-      "sourceType": "github",
+      "commit": "09da68dc1f3c06f3bde05f49a6301c75478ab123",
+      "computedHash": "25b2aa263f00760d7e973cbc081669e36d0253d9570ff770718e2fc92cc04de2",
       "skillPath": "skills/dotnet-msix/SKILL.md",
-      "computedHash": "1ef948bd2642aec1b9096d6b2e35614b85940cc76ee27bff415a62fccfb0ba42"
+      "source": "wshaddix/dotnet-skills",
+      "sourceType": "github"
     },
     "dotnet-winforms-basics": {
-      "source": "wshaddix/dotnet-skills",
-      "sourceType": "github",
+      "commit": "09da68dc1f3c06f3bde05f49a6301c75478ab123",
+      "computedHash": "7e35c23b7b2b5d903eba87a55aaef724c4346c325bf6392014fa17441dbde54f",
       "skillPath": "skills/dotnet-winforms-basics/SKILL.md",
-      "computedHash": "2f42d7c0942bfccbd9bdb63f9811c3bef4b2f765cf62cc969b83cc245f538587"
+      "source": "wshaddix/dotnet-skills",
+      "sourceType": "github"
     },
     "dotnet-xunit": {
-      "source": "wshaddix/dotnet-skills",
-      "sourceType": "github",
+      "commit": "09da68dc1f3c06f3bde05f49a6301c75478ab123",
+      "computedHash": "83ec7a3a058c9c332d7b72fc8918c501277067b4f101d2ce49e04c94ed5a7adb",
       "skillPath": "skills/dotnet-xunit/SKILL.md",
-      "computedHash": "74f1b4944b325fd638a8d5b535ab64bcc9332fadc2aeedefb234f5343728ab63"
+      "source": "wshaddix/dotnet-skills",
+      "sourceType": "github"
     },
     "logistics-expert": {
-      "source": "personamanagmentlayer/pcl",
-      "sourceType": "github",
+      "commit": "79ccaa9820486121fa33aaa696ec16fa1607bf02",
+      "computedHash": "0b52cc6829d8053c8a13afbb67b07dfa660573efb009993cea08ec6137b9530a",
       "skillPath": "stdlib/domains/logistics-expert/SKILL.md",
-      "computedHash": "39c3dfe6bcbbe32b4b37849fd4045330232c47fafb09594f5f6c4ed87a0befc6"
+      "source": "personamanagmentlayer/pcl",
+      "sourceType": "github"
     },
     "optimizing-ef-core-queries": {
-      "source": "dotnet/skills",
-      "sourceType": "github",
+      "commit": "1f140e794226d096eef7096b87bb28b4269da9a1",
+      "computedHash": "14bd45305955f1592917ad2ef1e3791c65bf50dd5c654b03cb6342cd6ddfbaba",
       "skillPath": "plugins/dotnet-data/skills/optimizing-ef-core-queries/SKILL.md",
-      "computedHash": "dd194024f92478a5c74c2690fc7bee08ba8a553acd7056e86050c677c2c767aa"
+      "source": "dotnet/skills",
+      "sourceType": "github"
     },
     "sqlserver-expert": {
-      "source": "fabriciofs/mcp-postgres",
-      "sourceType": "github",
+      "commit": "d5441431bcd0018da93e6a0de549b53ab1bc14d6",
+      "computedHash": "712b377a6f16f18539a8c5939b2a3295482ba71eedbe14433a647f5b3385c215",
       "skillPath": ".claude/skills/sqlserver-expert/SKILL.md",
-      "computedHash": "0555d5d90a43134e812da3826d6bc3d180d71381d56e48ebe8cefa93e457a870"
+      "source": "fabriciofs/mcp-postgres",
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }

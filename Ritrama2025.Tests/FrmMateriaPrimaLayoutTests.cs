@@ -14,8 +14,8 @@ namespace Ritrama2025.Tests;
 
 /// <summary>
 /// Prueba estructural del rediseño de FrmMateriaPrima (Recepción de Materia Prima):
-/// todo el formulario va en paneles dockeados al estilo de FrmPedidos, el grid ocupa el
-/// panel central completo y los controles no se pisan entre si al redimensionar.
+/// el contenido va fijo al ancho de FrmDespacho (1000 px) con scroll del formulario,
+/// la barra apila icono sobre texto y los controles no se pisan entre si.
 /// No toca base de datos: los servicios van con stubs.
 /// </summary>
 [Trait("Categoria", "Unit")]
@@ -298,17 +298,64 @@ public class FrmMateriaPrimaLayoutTests
 
     [Theory]
     [InlineData("panel1", DockStyle.Top)]
-    [InlineData("panelContador", DockStyle.Top)]
     [InlineData("toolStrip1", DockStyle.Top)]
-    [InlineData("panelDatos", DockStyle.Top)]
-    [InlineData("panelDetalle", DockStyle.Fill)]
-    [InlineData("panelNotas", DockStyle.Bottom)]
+    [InlineData("panelDatos", DockStyle.None)]
+    [InlineData("panelDetalle", DockStyle.None)]
+    [InlineData("panelNotas", DockStyle.None)]
     public void LosPanelesSeDockeanEnElOrdenDeLaPantalla(string nombre, DockStyle esperado)
     {
         using FrmMateriaPrima form = CrearFormulario();
 
         Control panel = form.Controls.Find(nombre, true).Single();
         panel.Dock.Should().Be(esperado);
+    }
+
+    [Fact]
+    public void Diseno_FijoAlAnchoDeDespachoSinSolapes()
+    {
+        using FrmMateriaPrima form = CrearFormulario();
+        form.CreateControl();
+        form.PerformLayout();
+
+        // Clon de FrmDespacho: ClientSize 991x635 y contenido fijo de 1000 px;
+        // por debajo aparece el scrollbar del formulario, no hay reacomodo.
+        form.ClientSize.Should().Be(new Size(991, 635));
+
+        foreach (string nombre in new[] { "panelDatos", "panelDetalle", "panelNotas" })
+        {
+            Panel panel = (Panel)form.Controls.Find(nombre, true).Single();
+            panel.Dock.Should().Be(DockStyle.None);
+            panel.Width.Should().Be(1000);
+            panel.Anchor.Should().Be(AnchorStyles.Top | AnchorStyles.Left);
+        }
+
+        // En cada panel fijo, el contenido no se pisa ni se sale del panel:
+        // este es el criterio de "se ve bien" del disenio clonado.
+        foreach (string nombre in new[] { "panelDatos", "panelNotas" })
+        {
+            Panel panel = (Panel)form.Controls.Find(nombre, true).Single();
+            List<Control> hijos = panel.Controls.Cast<Control>().ToList();
+            foreach (Control hijo in hijos)
+            {
+                panel.ClientRectangle.Contains(hijo.Bounds).Should()
+                    .BeTrue($"{hijo.Name} debe quedar completo dentro de {nombre}");
+            }
+
+            for (int i = 0; i < hijos.Count; i++)
+            {
+                for (int j = i + 1; j < hijos.Count; j++)
+                {
+                    hijos[i].Bounds.IntersectsWith(hijos[j].Bounds).Should()
+                        .BeFalse($"{hijos[i].Name} y {hijos[j].Name} no deben solaparse en {nombre}");
+                }
+            }
+        }
+
+        // chk_DocumentClose vive dentro de panelNotas (a demanda del flujo de cierre del documento).
+        CheckBox cerrado = (CheckBox)form.Controls.Find("chk_DocumentClose", true).Single();
+        Panel notas = (Panel)form.Controls.Find("panelNotas", true).Single();
+        notas.Controls.Contains(cerrado).Should().BeTrue();
+        notas.ClientRectangle.Contains(cerrado.Bounds).Should().BeTrue();
     }
 
     [Fact]
@@ -350,10 +397,55 @@ public class FrmMateriaPrimaLayoutTests
         Panel detalle = (Panel)form.Controls.Find("panelDetalle", true).Single();
         DataGridView grid = (DataGridView)form.Controls.Find("GridItems", true).Single();
 
-        grid.Dock.Should().Be(DockStyle.Fill);
-        grid.Size.Should().Be(detalle.ClientSize);
+        // El grid comparte el ancho de panelDetalle con los 4 botones de edicion
+        // (apilados a su derecha), por lo que no usa Dock=Fill ni ocupa todo el panel.
+        grid.Dock.Should().Be(DockStyle.None);
+        grid.Size.Width.Should().BeLessThan(detalle.ClientSize.Width);
         // Sin Fill las columnas quedaban con ancho fijo y aparecian huecos al ensanchar.
         grid.AutoSizeColumnsMode.Should().Be(DataGridViewAutoSizeColumnsMode.Fill);
+    }
+
+    [Fact]
+    public void Formulario_CompactoCabeEnPantallaDe1366x768()
+    {
+        using FrmMateriaPrima form = CrearFormulario();
+
+        // Rediseño compacto: la ventana ya no excede el area util del 1366x768 y conserva
+        // el scroll vertical/horizontal como red de seguridad (mismo criterio que FrmDespacho).
+        form.AutoScroll.Should().BeTrue();
+        form.ClientSize.Width.Should().BeLessThanOrEqualTo(1320);
+        form.ClientSize.Height.Should().BeLessThanOrEqualTo(700);
+    }
+
+    [Fact]
+    public void FuenteDelFormulario_EsSegoeUIConTamano8()
+    {
+        using FrmMateriaPrima form = CrearFormulario();
+        form.CreateControl();
+
+        // Fuente base del modulo en Segoe UI a tamaño 8: los labels, textboxes y el banner
+        // heredan el 8pt salvo que definan su propia fuente en el disenador.
+        form.Font.Name.Should().Be("Segoe UI");
+        form.Font.Size.Should().Be(8f);
+
+        ToolStrip barra = (ToolStrip)form.Controls.Find("toolStrip1", true).Single();
+        barra.Font.Name.Should().Be("Segoe UI");
+        barra.Font.Style.ToString().Should().Be("Bold");
+        barra.Font.Size.Should().Be(8f);
+    }
+
+    [Fact]
+    public void ContadorDeRegistros_ViveEnElPanelTituloYEstaAncladoALaDerecha()
+    {
+        using FrmMateriaPrima form = CrearFormulario();
+        form.CreateControl();
+
+        Panel titulo = (Panel)form.Controls.Find("panel1", true).Single();
+        Label contador = (Label)form.Controls.Find("label_counter_rows", true).Single();
+
+        // El contador de registros se fusiono en el panel del titulo (antes panelContador).
+        titulo.Controls.Contains(contador).Should().BeTrue();
+        contador.Dock.Should().Be(DockStyle.Right);
     }
 
     [Fact]
@@ -364,8 +456,9 @@ public class FrmMateriaPrimaLayoutTests
         Panel titulo = (Panel)form.Controls.Find("panel1", true).Single();
         titulo.BackColor.Should().Be(Color.FromArgb(190, 225, 150));
 
-        Panel contador = (Panel)form.Controls.Find("panelContador", true).Single();
+        Label contador = (Label)form.Controls.Find("label_counter_rows", true).Single();
         contador.BackColor.Should().Be(Color.FromArgb(100, 170, 80));
+        contador.Dock.Should().Be(DockStyle.Right);
 
         ToolStrip barra = (ToolStrip)form.Controls.Find("toolStrip1", true).Single();
         barra.GripStyle.Should().Be(ToolStripGripStyle.Hidden);
@@ -379,7 +472,9 @@ public class FrmMateriaPrimaLayoutTests
             // "Exportar" o "Imprimir" queden cortados dentro del boton.
             boton.AutoSize.Should().BeTrue();
             int anchoDelTexto = TextRenderer.MeasureText(boton.Text ?? string.Empty, boton.Font).Width;
-            boton.Width.Should().BeGreaterThanOrEqualTo(anchoDelTexto + barra.ImageScalingSize.Width);
+            // Icono arriba y texto abajo: el boton mide max(icono, texto), nunca
+            // icono + texto (que era el ancho que forzaba el MinimumSize de la barra).
+            boton.Width.Should().BeLessThan(anchoDelTexto + barra.ImageScalingSize.Width);
         }
 
         foreach (string nombre in new[] { "btn_OrdenBuscar", "btn_ProvBuscar", "btn_TransportBuscar", "btn_RecepBuscar" })
@@ -387,6 +482,40 @@ public class FrmMateriaPrimaLayoutTests
             Button boton = (Button)form.Controls.Find(nombre, true).Single();
             boton.FlatStyle.Should().Be(FlatStyle.Flat);
         }
+    }
+
+    [Fact]
+    public void BarraDeHerramientas_ApilaIconoSobreTextoParaAhorrarAncho()
+    {
+        using FrmMateriaPrima form = CrearFormulario();
+        form.CreateControl();
+        form.PerformLayout();
+
+        ToolStrip barra = (ToolStrip)form.Controls.Find("toolStrip1", true).Single();
+
+        // Iconos de 16 px: con el icono sobre el texto, 24 px estiraria la barra
+        // hasta ~44 px y le robaria alto al grid central.
+        barra.ImageScalingSize.Should().Be(new Size(16, 16));
+
+        foreach (ToolStripItem item in barra.Items)
+        {
+            ToolStripButton boton = Assert.IsType<ToolStripButton>(item);
+            boton.TextImageRelation.Should().Be(TextImageRelation.ImageAboveText);
+            boton.ImageAlign.Should().Be(ContentAlignment.TopCenter);
+            boton.TextAlign.Should().Be(ContentAlignment.BottomCenter);
+        }
+
+        // La barra dockeada empuja panelDatos: solo crece lo justo (32 -> 37).
+        barra.Height.Should().BeLessThanOrEqualTo(40);
+
+        // El ahorro de ancho: los 12 botones apilados miden 687 px en total, muy
+        // por debajo de los ~1000 px que llegaban a empujar el minimo del formulario
+        // con el icono y el texto en horizontal. El minimo queda asi en el suelo del
+        // diseno (700 px, el ancho de la barra con margen) y la barra deja de ser
+        // lo que lo subia.
+        barra.PreferredSize.Width.Should().BeLessThan(750);
+        form.MinimumSize.Width.Should().Be(700);
+        form.MinimumSize.Width.Should().BeGreaterThanOrEqualTo(barra.PreferredSize.Width);
     }
 
     [Fact]

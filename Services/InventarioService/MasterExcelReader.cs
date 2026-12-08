@@ -40,6 +40,14 @@ namespace Ritrama2025.Services.InventarioService
             ["product_id", "product_name", "rollid", "wid", "length"];
 
         /// <summary>
+        /// Columnas de la plantilla que son codigos: se formatean como texto al
+        /// descargar la plantilla, para que Excel no convierta el codigo en numero
+        /// al teclearlo y se lleve los ceros de delante (02102 -> 2102).
+        /// </summary>
+        public static readonly string[] ColumnasDeCodigo =
+            ["product_id", "rollid", "factura"];
+
+        /// <summary>
         /// Columna de la plantilla -> encabezados aceptados, ya normalizados
         /// (sin acentos, sin espacios ni guiones y en minúsculas).
         /// </summary>
@@ -120,7 +128,7 @@ namespace Ritrama2025.Services.InventarioService
                     continue; // la fila 1 son los encabezados
                 }
 
-                string productId = Texto(fila, columnas, "product_id");
+                string productId = TextoMostrado(fila, columnas, "product_id");
                 if (productId.Length == 0)
                 {
                     continue; // fila en blanco
@@ -130,17 +138,17 @@ namespace Ritrama2025.Services.InventarioService
                 {
                     ItemNo = itemno++,
                     Product_Id = productId,
-                    Product_Name = Texto(fila, columnas, "product_name"),
-                    Rollid = Texto(fila, columnas, "rollid"),
+                    Product_Name = TextoMostrado(fila, columnas, "product_name"),
+                    Rollid = TextoMostrado(fila, columnas, "rollid"),
                     Width = Numero(fila, columnas, "wid", resultado.Errores),
                     Length = Numero(fila, columnas, "length", resultado.Errores),
                     Msi = Numero(fila, columnas, "msi", resultado.Errores),
                     Splice = (int)Math.Round(Numero(fila, columnas, "splice", resultado.Errores)),
                     Fecha_Produccion = Fecha(fila, columnas, "fecha_produccion", resultado.Errores),
-                    Factura = Texto(fila, columnas, "factura"),
-                    Ubic = Texto(fila, columnas, "ubic"),
+                    Factura = TextoMostrado(fila, columnas, "factura"),
+                    Ubic = TextoMostrado(fila, columnas, "ubic"),
                     Fecha_Llegada = Fecha(fila, columnas, "fecha_llegada", resultado.Errores),
-                    Paleta = Texto(fila, columnas, "paleta"),
+                    Paleta = TextoMostrado(fila, columnas, "paleta"),
                 });
             }
 
@@ -212,6 +220,39 @@ namespace Ritrama2025.Services.InventarioService
             }
 
             return fila.Cell(columna).Value.ToString().Trim();
+        }
+
+        /// <summary>
+        /// Texto de una celda de identificador tal y como se ve en la hoja. Para una
+        /// celda numerica se respeta el formato de la celda, pero solo si sale un
+        /// entero sin separadores: un codigo guardado como numero con formato
+        /// 00000 se leeria "2102" con el valor crudo y "02102" con el formato, y el
+        /// codigo del producto no puede perder los ceros delante. Un formato con
+        /// separador de miles ("2,102") no es un codigo, asi que se cae al valor
+        /// crudo, que es lo que se leia antes.
+        ///
+        /// Ojo: esto NO se usa para las columnas numericas (ancho, largo, msi). Ahi
+        /// el valor crudo es el bueno, porque un formato puede redondear ("0.00" de
+        /// 1234.56 es 1235) y cambiaria la medida.
+        /// </summary>
+        private static string TextoMostrado(IXLRow fila, Dictionary<string, int> columnas, string campo)
+        {
+            if (!columnas.TryGetValue(campo, out int columna) || columna <= 0)
+            {
+                return string.Empty;
+            }
+
+            IXLCell celda = fila.Cell(columna);
+            if (celda.DataType == XLDataType.Number && celda.Value.IsNumber)
+            {
+                string mostrado = celda.GetFormattedString().Trim();
+                if (mostrado.Length > 0 && mostrado.All(char.IsAsciiDigit))
+                {
+                    return mostrado;
+                }
+            }
+
+            return celda.Value.ToString().Trim();
         }
 
         private static double Numero(IXLRow fila, Dictionary<string, int> columnas, string campo, StringBuilder errores)

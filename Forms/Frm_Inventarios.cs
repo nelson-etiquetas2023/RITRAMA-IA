@@ -7,7 +7,6 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using ClosedXML.Excel;
-using Microsoft.Data.SqlClient;
 using Ritrama2025.Core;
 using Ritrama2025.Forms.Otros;
 using Ritrama2025.Helpers;
@@ -39,14 +38,34 @@ public partial class Frm_Inventarios : UIForm, IFormTemaClaro
     readonly List<RolloCortado> listaRollos = [];
     readonly List<Product> ListaProductsNotFound = [];
 
-    public Frm_Inventarios(IInventarioService inventarioService, IProduccionService produccionService, IExportDataService exportDataService, IReportsService reportService)
+    // El modulo esta disenado para 1026 px. El panel contenedor evita que el
+    // contenido se estire hasta el ancho de una pantalla grande y, cuando la
+    // ventana es mas angosta, mantiene los grupos de opciones dentro del area
+    // visible.
+    private const int AnchoDisenoModulo = 1026;
+    private const int AnchoBaseCargaInventario = 999;
+    private const int AltoBaseCargaInventario = 621;
+    private Panel? panelContenedorModulo;
+    private bool ajustandoLayoutModulo;
+
+    /// <summary>
+    /// Registro de formularios abiertos. Se usa para avisar al catalogo de
+    /// Productos de que este modulo acaba de crear productos nuevos.
+    /// </summary>
+    private readonly FormManager? _formManager;
+
+    public Frm_Inventarios(IInventarioService inventarioService, IProduccionService produccionService, IExportDataService exportDataService, IReportsService reportService, FormManager? formManager)
     {
         InventarioService = inventarioService;
         ProduccionService = produccionService;
         ExportDataService = exportDataService;
         ReportService = reportService;
+        _formManager = formManager;
         InitializeComponent();
         Text = "Inventario";
+        ConfigurarAnclajeCargaInventario();
+        CrearContenedorModulo();
+        TabPages_Inventario.SelectedIndexChanged += (_, _) => AjustarContenidoPestanas();
 
         // NOTE: runtime UI overrides removed so designer settings prevail.
         // The original code configured Sunny.UI style manager, set runtime colors and
@@ -57,10 +76,256 @@ public partial class Frm_Inventarios : UIForm, IFormTemaClaro
         // Si necesitas reaplicar programáticamente el tema, llama a ReaplicarTema() manualmente.
     }
 
+        private void ConfigurarAnclajeCargaInventario()
+        {
+            foreach (Control control in groupBox1.Controls)
+            {
+                control.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+            }
+        }
+
+        /// <summary>
+    /// Coloca la barra de titulo, la barra de herramientas y las pestanas dentro
+    /// de un panel alineado a la izquierda, cuyo ancho maximo es el del formulario
+    /// de diseno. Asi el modulo no se estira hasta el borde de la pantalla y los
+    /// grupos de opciones quedan dentro del area visible.
+    /// </summary>
+    private void CrearContenedorModulo()
+    {
+        panelContenedorModulo = new Panel
+        {
+            Name = "panelContenedorModulo",
+            BackColor = Color.FromArgb(240, 250, 230),
+            TabStop = false
+        };
+
+        SuspendLayout();
+        panelContenedorModulo.SuspendLayout();
+
+        Controls.Remove(PANEL_TITULO);
+        Controls.Remove(barra_herramientas);
+        Controls.Remove(TabPages_Inventario);
+
+        PANEL_TITULO.Dock = DockStyle.None;
+        PANEL_TITULO.Anchor = AnchorStyles.None;
+        barra_herramientas.Dock = DockStyle.None;
+        barra_herramientas.Anchor = AnchorStyles.None;
+        TabPages_Inventario.Dock = DockStyle.None;
+        TabPages_Inventario.Anchor = AnchorStyles.None;
+
+        panelContenedorModulo.Controls.Add(TabPages_Inventario);
+        panelContenedorModulo.Controls.Add(barra_herramientas);
+        panelContenedorModulo.Controls.Add(PANEL_TITULO);
+
+        Controls.Add(panelContenedorModulo);
+        panelContenedorModulo.BringToFront();
+
+        panelContenedorModulo.ResumeLayout(false);
+        panelContenedorModulo.PerformLayout();
+
+        Resize += (_, _) => AjustarLayoutModulo();
+        AjustarLayoutModulo();
+
+        ResumeLayout(true);
+    }
+
+    private void AjustarLayoutModulo()
+    {
+        if (panelContenedorModulo is null || ajustandoLayoutModulo)
+        {
+            return;
+        }
+
+        ajustandoLayoutModulo = true;
+        try
+        {
+            int anchoFormulario = Math.Max(0, ClientSize.Width);
+            int altoFormulario = Math.Max(0, ClientSize.Height);
+            int ancho = Math.Min(AnchoDisenoModulo, anchoFormulario);
+
+            panelContenedorModulo.SetBounds(0, 0, ancho, altoFormulario);
+            AjustarControlesContenedor();
+            AjustarContenidoPestanas();
+        }
+        finally
+        {
+            ajustandoLayoutModulo = false;
+        }
+    }
+
+    private void AjustarControlesContenedor()
+    {
+        if (panelContenedorModulo is null)
+        {
+            return;
+        }
+
+        int ancho = panelContenedorModulo.ClientSize.Width;
+        int alto = panelContenedorModulo.ClientSize.Height;
+
+        PANEL_TITULO.SetBounds(0, 0, ancho, PANEL_TITULO.Height);
+        barra_herramientas.SetBounds(0, PANEL_TITULO.Bottom, ancho, barra_herramientas.Height);
+
+        int altoPestanas = Math.Max(0, alto - barra_herramientas.Bottom);
+        TabPages_Inventario.SetBounds(0, barra_herramientas.Bottom, ancho, altoPestanas);
+
+        PANEL_TITULO.BringToFront();
+        barra_herramientas.BringToFront();
+    }
+
+    private void AjustarContenidoPestanas()
+    {
+        if (TabPages_Inventario.TabPages.Count == 0)
+        {
+            return;
+        }
+
+        int anchoPagina = TabPages_Inventario.ClientSize.Width;
+        if (anchoPagina <= 0)
+        {
+            anchoPagina = panelContenedorModulo?.ClientSize.Width ?? AnchoDisenoModulo;
+        }
+
+        AjustarPaginas(anchoPagina);
+
+        // La barra vertical de AutoScroll reduce el ancho util de la pagina.
+        // Se vuelve a ajustar con el ancho real para no dejar un scroll
+        // horizontal de dos o tres pixeles.
+        TabPage? seleccionada = TabPages_Inventario.SelectedTab;
+        if (seleccionada is null)
+        {
+            return;
+        }
+
+        seleccionada.PerformLayout();
+        int anchoReal = seleccionada.ClientSize.Width;
+        if (anchoReal > 200 && anchoReal < anchoPagina)
+        {
+            AjustarPaginas(anchoReal);
+            seleccionada.PerformLayout();
+        }
+    }
+
+    private void AjustarPaginas(int anchoPagina)
+    {
+        AjustarPaginaMaster(anchoPagina);
+        AjustarPaginaRollosCortados(anchoPagina);
+        AjustarPaginaCargarInventario(anchoPagina);
+        AjustarPaginaNotificaciones(anchoPagina);
+    }
+
+    private void AjustarPaginaMaster(int anchoPagina)
+    {
+        GridMaster.Width = Math.Max(300, anchoPagina - GridMaster.Left - 29);
+        panel_loading.Left = Math.Max(GridMaster.Left, GridMaster.Right - panel_loading.Width - 20);
+
+        int izquierdaTitulo = anchoPagina - 14 - label11.Width;
+        bool cabeTitulo = izquierdaTitulo >= btn_buscar.Right + 8;
+        label11.Visible = cabeTitulo;
+        pictureBox1.Visible = cabeTitulo;
+
+        if (cabeTitulo)
+        {
+            label11.Left = izquierdaTitulo;
+            pictureBox1.Left = Math.Max(btn_buscar.Right + 8, izquierdaTitulo - pictureBox1.Width - 6);
+        }
+        else
+        {
+            // Al ocultarlos tambien se sacan del area de scroll horizontal.
+            label11.Left = 0;
+            pictureBox1.Left = 0;
+        }
+
+        COUNT_ROWS.Left = Math.Min(533,
+            Math.Max(0, anchoPagina - 14 - COUNT_ROWS.Width));
+    }
+
+    private void AjustarPaginaRollosCortados(int anchoPagina)
+    {
+        const int margenDerecho = 24;
+
+        GridRollosCortados.Width = Math.Max(300, anchoPagina - GridRollosCortados.Left - margenDerecho);
+
+        bto_limpiar_cor.Left = Math.Max(GridRollosCortados.Left,
+            anchoPagina - margenDerecho - bto_limpiar_cor.Width);
+        bot_buscar_cor.Left = Math.Max(GridRollosCortados.Left,
+            bto_limpiar_cor.Left - 12 - bot_buscar_cor.Width);
+        txt_buscar_cor.Width = Math.Max(150,
+            bot_buscar_cor.Left - 12 - txt_buscar_cor.Left);
+
+        COUNTER_ROLLOS.Left = Math.Max(0, anchoPagina - margenDerecho - COUNTER_ROLLOS.Width);
+        pictureBox4.Left = Math.Max(0, COUNTER_ROLLOS.Left - 3 - pictureBox4.Width);
+    }
+
+    private void AjustarPaginaCargarInventario(int anchoPagina)
+    {
+        const int margenDerecho = 25;
+
+        int ancho = Math.Max(400, anchoPagina - groupBox1.Left - 15);
+        groupBox1.Width = ancho;
+
+        Grid_Items.Width = Math.Max(300, ancho - Grid_Items.Left - margenDerecho);
+        txt_log_notifications.Width = Math.Max(300,
+            ancho - txt_log_notifications.Left - margenDerecho);
+        panel_loading_carga.Left = groupBox1.Left
+            + Math.Max(0, (ancho - panel_loading_carga.Width) / 2);
+
+        int anchoVentana = panelContenedorModulo?.ClientSize.Width ?? anchoPagina;
+        bool reubicar = ancho < AnchoBaseCargaInventario
+            || anchoVentana < AnchoDisenoModulo;
+        if (reubicar)
+        {
+            // En una ventana angosta la columna de botones no cabe al lado de
+            // "Inicializar Tabla". Las validaciones y acciones pasan debajo de
+            // los datos para conservar un orden vertical sin superposiciones.
+            groupBox8.Left = 11;
+            int finDatos = Math.Max(groupBox7.Bottom,
+                Math.Max(txt_fileName.Bottom, Math.Max(txt_filePath.Bottom, txt_warning.Bottom)));
+            groupBox8.Top = finDatos + 12;
+
+            txt_log_notifications.Left = 20;
+            txt_log_notifications.Top = groupBox8.Bottom + 12;
+
+            btn_load_data.Location = new Point(11, txt_log_notifications.Bottom + 12);
+            btn_saveDatabase.Location = new Point(11, btn_load_data.Bottom + 8);
+            btn_clearGrid.Location = new Point(11, btn_saveDatabase.Bottom + 8);
+        }
+        else
+        {
+            // En el ancho de diseno las validaciones quedan a la derecha del
+            // filtro y las notificaciones debajo de ambas, sin invadir la grilla.
+            groupBox8.Left = ancho - margenDerecho - groupBox8.Width;
+            groupBox8.Top = Grid_Items.Bottom + 8;
+
+            txt_log_notifications.Left = 20;
+            txt_log_notifications.Top = Math.Max(groupBox7.Bottom, groupBox8.Bottom) + 10;
+
+            btn_load_data.Location = new Point(
+                ancho - margenDerecho - btn_load_data.Width, 35);
+            btn_saveDatabase.Location = new Point(
+                ancho - margenDerecho - btn_saveDatabase.Width, 93);
+            btn_clearGrid.Location = new Point(
+                ancho - margenDerecho - btn_clearGrid.Width, 151);
+        }
+
+        // El groupbox crece para que el ultimo control (notificaciones en ancho
+        // normal, botones en ancho angosto) quede dentro y la pagina solo tenga
+        // que desplazarse en vertical.
+        groupBox1.Height = Math.Max(AltoBaseCargaInventario,
+            Math.Max(txt_log_notifications.Bottom, btn_clearGrid.Bottom) + 14);
+    }
+
+    private void AjustarPaginaNotificaciones(int anchoPagina)
+    {
+        int izquierda = Math.Max(0, (anchoPagina - ComboPrinters.Width) / 2);
+        ComboPrinters.Left = izquierda;
+        label13.Left = izquierda;
+    }
+
     // IFormTemaClaro: reaplica el verde para pisar el UIStyleManager global del Main.
     public void ReaplicarTema() => AplicarTemaVerde();
 
-    private void AplicarTemaVerde()
+    private static void AplicarTemaVerde()
     {
         // No-op: quitar estilos aplicados en tiempo de ejecución para respetar el Designer
         return;
@@ -136,9 +401,7 @@ public partial class Frm_Inventarios : UIForm, IFormTemaClaro
             Rectangle barRect = new Rectangle(tabRect.Left + 8, tabRect.Bottom - barHeight - 6, tabRect.Width - 16, barHeight);
             // Usar color del diseñador para el indicador en lugar del tema aplicado en tiempo de ejecución
             Color indicador = (PANEL_TITULO != null) ? PANEL_TITULO.BackColor : Color.FromArgb(110, 190, 40);
-#pragma warning disable IDE0008 // Usar un tipo explícito
             using var barBrush = new SolidBrush(indicador);
-#pragma warning restore IDE0008 // Usar un tipo explícito
             g.FillRectangle(barBrush, barRect);
         }
     }
@@ -164,7 +427,7 @@ public partial class Frm_Inventarios : UIForm, IFormTemaClaro
     // Igual que el grid "detalle de rollos cortados" de la OC (grid_items):
     // fuente Microsoft Sans Serif 12F, fondo blanco, filas alternas verde claro,
     // encabezados y seleccion en verde.
-    private void AplicarEstilosGrid(DataGridView? g)
+    private static void AplicarEstilosGrid(DataGridView? g)
     {
         // No-op: evitar aplicar estilos en tiempo de ejecución. Dejar que el Designer controle apariencia.
         return;
@@ -212,12 +475,26 @@ public partial class Frm_Inventarios : UIForm, IFormTemaClaro
             // ignore en diseño
         }
         // No forzamos Z-order adicional en runtime; el diseñador controla el layout.
+        AjustarLayoutModulo();
     }
     private void Toggleloading(bool isLoading)
     {
         panel_loading.Visible = isLoading;
         panel_loading.BringToFront();
         bot_buscar_cor.Enabled = !isLoading;
+    }
+
+    /// <summary>
+    /// Cartel de "cargando" de la pestana Cargar Inventario. Va aparte del
+    /// Toggleloading de la pestana Master porque el usuario esta en esta
+    /// pestana cuando guarda, y alli es donde tiene que verse el cartel.
+    /// </summary>
+    private void ToggleloadingCarga(bool isLoading)
+    {
+        panel_loading_carga.Visible = isLoading;
+        panel_loading_carga.BringToFront();
+        btn_saveDatabase.Enabled = !isLoading;
+        btn_load_data.Enabled = !isLoading;
     }
 
     private List<Roll_Details> CreateListaRollosCortados()
@@ -669,6 +946,11 @@ public partial class Frm_Inventarios : UIForm, IFormTemaClaro
             try
             {
                 string estado = Convert.ToString(e.Value)!;
+                if (estado == "Consumido Total")
+                {
+                    e.CellStyle.BackColor = System.Drawing.Color.LightCoral;
+                    e.CellStyle.ForeColor = System.Drawing.Color.White;
+                }
                 if (estado == "Desperdicio" || estado == "Agotado")
                 {
                     e.CellStyle.BackColor = System.Drawing.Color.Red;
@@ -721,39 +1003,54 @@ public partial class Frm_Inventarios : UIForm, IFormTemaClaro
         e.Handled = true;
     }
 
-    private void Bot_buscar_cor_Click(object sender, EventArgs e)
+    private async void Bot_buscar_cor_Click(object sender, EventArgs e)
     {
+        string? rollid = null, productId = null, productName = null, ubicacion = null;
+        string? uniqueCode = null, codePerson = null, numeroOC = null;
+
         if (rad_rollid_cor.Checked)
-        {
-            DvRollos.RowFilter = "roll_id like '%" + txt_buscar_cor.Text + "%'";
-        }
-        if (rad_productid_cor.Checked)
-        {
-            DvRollos.RowFilter = "product_id like '%" + txt_buscar_cor.Text + "%'";
-        }
-        if (rad_productname_cor.Checked)
-        {
-            DvRollos.RowFilter = "product_name like '%" + txt_buscar_cor.Text + "%'";
-        }
-        if (rad_ubic_cor.Checked)
-        {
-            DvRollos.RowFilter = "ubic like '%" + txt_buscar_cor.Text + "%'";
-        }
-        if (rad_codeunique_cor.Checked)
-        {
-            DvRollos.RowFilter = "unique_code like '%" + txt_buscar_cor.Text + "%'";
-        }
-        if (rad_codeperson_cor.Checked)
-        {
-            DvRollos.RowFilter = "code_person like '%" + txt_buscar_cor.Text + "%'";
-        }
-        if (rad_ordencorte_cor.Checked)
-        {
-            DvRollos.RowFilter = "CONVERT(numero, 'System.String') LIKE '%" + txt_buscar_cor.Text + "%'";
-        }
+            rollid = txt_buscar_cor.Text?.Trim();
+        else if (rad_productid_cor.Checked)
+            productId = txt_buscar_cor.Text?.Trim();
+        else if (rad_productname_cor.Checked)
+            productName = txt_buscar_cor.Text?.Trim();
+        else if (rad_ubic_cor.Checked)
+            ubicacion = txt_buscar_cor.Text?.Trim();
+        else if (rad_codeunique_cor.Checked)
+            uniqueCode = txt_buscar_cor.Text?.Trim();
+        else if (rad_codeperson_cor.Checked)
+            codePerson = txt_buscar_cor.Text?.Trim();
+        else if (rad_ordencorte_cor.Checked)
+            numeroOC = txt_buscar_cor.Text?.Trim();
 
-        ContarRegistrosRollos();
+        try
+        {
+            Toggleloading(true);
+            DataTable? dt = await InventarioService.BuscarRollosCortadosInventario(
+                rollid: rollid,
+                productId: productId,
+                productName: productName,
+                ubicacion: ubicacion,
+                uniqueCode: uniqueCode,
+                codePerson: codePerson,
+                numeroOC: numeroOC);
 
+            if (dt != null)
+            {
+                DvRollos = dt.DefaultView;
+                GridRollosCortados.DataSource = DvRollos;
+            }
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show("Error al buscar rollos cortados: " + ex.Message, "Error",
+                MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+        finally
+        {
+            Toggleloading(false);
+            ContarRegistrosRollos();
+        }
     }
 
     private void Bto_limpiar_cor_Click(object sender, EventArgs e)
@@ -1001,6 +1298,12 @@ public partial class Frm_Inventarios : UIForm, IFormTemaClaro
     {
         Toggleloading(true);
         Grid_Items.DataSource = "";
+        // Cada carga empieza de cero: si no se limpian las dos listas, al
+        // cambiar de hoja se guardarian (o se crearian) datos de la anterior.
+        lista.Clear();
+        listaRollos.Clear();
+        // La lista de productos que no existian tambien es de la hoja anterior.
+        ListaProductsNotFound.Clear();
         try
         {
             if (rad_master.Checked)
@@ -1018,12 +1321,11 @@ public partial class Frm_Inventarios : UIForm, IFormTemaClaro
         }
 
         chk_saveproductsnotfound.Enabled = true;
-        btn_accion.Enabled = true;
     }
 
     private void LoadDataRolloCortados()
     {
-        lista.Clear();
+        listaRollos.Clear();
         string filePath = txt_file_path.Text.Trim();
         if (string.IsNullOrWhiteSpace(filePath))
         {
@@ -1186,32 +1488,66 @@ public partial class Frm_Inventarios : UIForm, IFormTemaClaro
         //NUMERO DE ERRORES    
         int numeroDeLineas = (ev.Errores.ToString().Split(Environment.NewLine).Length) - 1;
         txt_errors.Text = numeroDeLineas.ToString();
-        txt_log_notifications.Text = ev.Errores.ToString();
+        // Se anota, no se sustituye: antes esta linea borraba del log los
+        // avisos "PRODUCTO NO EXISTE" que se escriben justo antes, y el usuario
+        // perdia la lista de los productos que faltaban.
+        txt_log_notifications.Text += ev.Errores.ToString();
     }
 
     private void ValidProductsMasterNotFoundDB()
     {
-        string messageProduct = "";
+        // Se calcula desde la hoja, no desde una lista acumulada: la hoja tiene
+        // una fila por rollo y el mismo product_id se repite muchas veces.
+        List<Product> faltantes = ObtenerProductosFaltantes(esMaster: true);
 
-        foreach (ProductMAP item in lista)
+        ListaProductsNotFound.Clear();
+        ListaProductsNotFound.AddRange(faltantes);
+
+        foreach (Product producto in faltantes)
         {
-            //verifico si existe en la base de datos.
-            if (!InventarioService.ValidProductid(item.Product_Id))
-            {
-                messageProduct = "-> PRODUCTO NO EXISTE: " + " [ " + item.Product_Id + " - "
-                + item.Product_Name + " ] " + Environment.NewLine;
-
-                //crear la notificacion.
-                txt_log_notifications.Text += messageProduct;
-
-                //Agrego a una lista de productos no encontrados.
-                ListaProductsNotFound.Add(new Product
-                {
-                    Product_id = item.Product_Id,
-                    Product_Name = item.Product_Name,
-                });
-            }
+            txt_log_notifications.Text += "-> PRODUCTO NO EXISTE: " +
+                $"[ {producto.Product_id} - {producto.Product_Name} ]{Environment.NewLine}";
         }
+    }
+
+    /// <summary>
+    /// Devuelve los productos de la hoja cargada que no existen en la base de
+    /// datos, sin repetir el mismo product_id. Sirve tanto para la hoja de
+    /// masters como para la de rollos cortados.
+    /// </summary>
+    /// <param name="esMaster">True para leer la lista de masters; false para rollos cortados.</param>
+    /// <returns>Productos faltantes, ya deduplicados por product_id.</returns>
+    private List<Product> ObtenerProductosFaltantes(bool esMaster)
+    {
+        IEnumerable<(string Id, string Nombre)> filas = esMaster
+            ? lista.Select(item => (item.Product_Id, item.Product_Name))
+            : listaRollos.Select(item => (item.Product_Id, item.Product_Name));
+
+        List<(string Id, string Nombre)> productosUnicos = filas
+            .Where(item => !string.IsNullOrWhiteSpace(item.Id))
+            .GroupBy(item => item.Id.Trim(), StringComparer.OrdinalIgnoreCase)
+            .Select(grupo => (Id: grupo.Key, Nombre: grupo.First().Nombre))
+            .ToList();
+
+        if (productosUnicos.Count == 0)
+        {
+            return [];
+        }
+
+        // Una sola consulta para todos los codigos: comprobar uno por uno era
+        // una llamada a SQL Server por cada producto de la hoja.
+        HashSet<string> existentes = new(
+            InventarioService.GetExistingProductIds(productosUnicos.Select(item => item.Id)),
+            StringComparer.OrdinalIgnoreCase);
+
+        return productosUnicos
+            .Where(item => !existentes.Contains(item.Id))
+            .Select(item => new Product
+            {
+                Product_id = item.Id,
+                Product_Name = item.Nombre,
+            })
+            .ToList();
     }
     private void DefineColumnsGridMaster()
     {
@@ -1276,136 +1612,460 @@ public partial class Frm_Inventarios : UIForm, IFormTemaClaro
 
     }
 
-    private void Btn_saveDatabase_Click(object sender, EventArgs e)
+    private async void Btn_saveDatabase_Click(object sender, EventArgs e)
     {
+        // Las validaciones van antes del loading: si falta algo no tiene
+        // sentido encender el cartel de "cargando" para apagarlo enseguida.
+        if (!int.TryParse(txt_errors.Text, out int errors))
+        {
+            MessageBox.Show("No se pudo leer el contador de errores de la hoja...");
+            return;
+        }
+
+        if (errors > 0)
+        {
+            MessageBox.Show("No se pueden Guardar los datos mientra la hoja de excel tenga errores en los datos...");
+            return;
+        }
+
+        // validar ssi se cargo la hoja de excel.
+        if (txt_file_name.Text.Length == 0)
+        {
+            MessageBox.Show("seleccione la hoja de excel primero...");
+            return;
+        }
+
+        //validar tipo de producto
+        if (!rad_master.Checked && !rad_rollos.Checked)
+        {
+            MessageBox.Show("debe seleccionar el tipo de producto...");
+            return;
+        }
+
+        //validar que esten cargados los datos.
+        if (Grid_Items.Rows.Count == 0)
+        {
+            MessageBox.Show("cargue los datos, desde la hoja");
+            return;
+        }
+
+        bool crearProductos = chk_saveproductsnotfound.Checked;
+        bool esMaster = rad_master.Checked;
+
+        (int ProductosCreados, int ProductosYaExistian, int ProductosFallidos,
+            int Guardados, int Omitidos, int Fallidos, List<string> Log) resultado;
         try
         {
-            Toggleloading(true);
-            if (!int.TryParse(txt_errors.Text, out int errors))
-            {
-                MessageBox.Show("No se pudo leer el contador de errores de la hoja...");
-                return;
-            }
+            ToggleloadingCarga(true);
 
-            if (errors > 0)
-            {
-                MessageBox.Show("No se pueden Guardar los datos mientra la hoja de excel tenga errores en los datos...");
-                return;
-            }
-
-            // validar ssi se cargo la hoja de excel.
-            if (txt_file_name.Text.Length == 0)
-            {
-                MessageBox.Show("seleccione la hoja de excel primero...");
-                return;
-            }
-
-            //validar tipo de producto
-            if (!rad_master.Checked && !rad_rollos.Checked)
-            {
-                MessageBox.Show("debe seleccionar el tipo de producto...");
-                return;
-            }
-
-            //validar que esten cargados los datos.
-            if (Grid_Items.Rows.Count == 0)
-            {
-                MessageBox.Show("cargue los datos, desde la hoja");
-                return;
-            }
-
-            if (rad_master.Checked)
-            {
-                GuardarMasterBD();
-            }
-
-            if (rad_rollos.Checked)
-            {
-                GuardarRolloCortados();
-            }
-
-
+            // Un solo trabajo en segundo plano: si el check esta marcado, se
+            // crean primero los productos de la hoja que no existen y despues
+            // se guarda el inventario. Asi el usuario no tiene que pulsar
+            // "Ejecutar" y luego "Guardar BD".
+            resultado = await Task.Run(() => GuardarInventario(crearProductos, esMaster));
         }
         catch (Exception ex)
         {
             MessageBox.Show("Error al guardar los datos del inventario, error code => " + ex);
-
+            return;
         }
         finally
         {
-            Toggleloading(false);
+            ToggleloadingCarga(false);
         }
 
+        // El log se escribe aqui, en el hilo de UI: el guardado corre en segundo
+        // plano y tocar un control desde ahi es una operacion cruzada entre hilos.
+        VolcarLog(resultado.Log);
+        MostrarResultadoGuardado(
+            MensajeGuardadoCompleto(resultado, crearProductos, esMaster),
+            resultado.Fallidos > 0 || resultado.ProductosFallidos > 0);
 
+        if (crearProductos)
+        {
+            // Ya no hay pendientes que crear para esta hoja. El catalogo de
+            // Productos se refresca para que muestre los productos nuevos.
+            ListaProductsNotFound.Clear();
+            await RefrescarCatalogoDeProductosAsync();
+        }
     }
 
-    private void GuardarMasterBD()
+    /// <summary>
+    /// Guarda los masters de la hoja en la base de datos. No escribe en la
+    /// interfaz: devuelve el resumen y las lineas del log, que se escriben
+    /// despues, en el hilo de UI.
+    /// </summary>
+    /// <returns>
+    /// Cuantos registros se guardaron, cuantos se omitieron porque ya existian,
+    /// cuantos fallaron y las lineas para el log.
+    /// </returns>
+    private (int Guardados, int Omitidos, int Fallidos, List<string> Log) GuardarMasterBD()
     {
+        int guardados = 0;
+        int omitidos = 0;
+        int fallidos = 0;
+        List<string> log = [];
+
         //validar la lista para que no se repita en la base de datos
         foreach (ProductMAP item in lista)
         {
             if (InventarioService.ValidRollId(item.Rollid))
             {
-                txt_log_notifications.Text += "RollId ya existe en la base datos => " + item.Rollid + Environment.NewLine;
+                omitidos++;
+                log.Add("RollId ya existe en la base datos => " + item.Rollid);
+                continue;
+            }
+
+            //Guardar en Base de Datos.
+            if (InventarioService.SaveMasterInitialDB(item))
+            {
+                guardados++;
             }
             else
             {
-                //Guardar en Base de Datos.
-                InventarioService.SaveMasterInitialDB(item);
+                fallidos++;
+                log.Add("No se pudo guardar el master => " + item.Rollid);
             }
         }
+
+        return (guardados, omitidos, fallidos, log);
     }
 
-    private void GuardarRolloCortados()
+    /// <summary>
+    /// Guarda los rollos cortados de la hoja en la base de datos. Como
+    /// GuardarMasterBD, devuelve el resumen y no escribe en la interfaz.
+    /// </summary>
+    private (int Guardados, int Omitidos, int Fallidos, List<string> Log) GuardarRolloCortados()
     {
+        int guardados = 0;
+        int fallidos = 0;
+        List<string> log = [];
+
         foreach (RolloCortado item in listaRollos)
         {
-            InventarioService.SaveRolloCortado(item);
+            if (InventarioService.SaveRolloCortado(item))
+            {
+                guardados++;
+            }
+            else
+            {
+                fallidos++;
+                log.Add("No se pudo guardar el rollo cortado => " + item.Roll_Id);
+            }
+        }
+
+        return (guardados, 0, fallidos, log);
+    }
+
+    /// <summary>
+    /// Guardado completo de la pestana: si se pidio, crea primero los productos
+    /// de la hoja que no existen y despues guarda el inventario. No escribe en
+    /// la interfaz; devuelve el resumen y el log para que los muestre el hilo
+    /// de UI.
+    /// </summary>
+    /// <param name="crearProductos">True si el check de crear productos esta marcado.</param>
+    /// <param name="esMaster">True para guardar masters; false para rollos cortados.</param>
+    /// <returns>
+    /// Cuantos productos se crearon, ya existian o fallaron, cuantos registros
+    /// de inventario se guardaron, omitieron o fallaron, y las lineas del log.
+    /// </returns>
+    private (int ProductosCreados, int ProductosYaExistian, int ProductosFallidos,
+        int Guardados, int Omitidos, int Fallidos, List<string> Log) GuardarInventario(
+        bool crearProductos, bool esMaster)
+    {
+        List<string> log = [];
+        int productosCreados = 0;
+        int productosYaExistian = 0;
+        int productosFallidos = 0;
+
+        if (crearProductos)
+        {
+            try
+            {
+                List<Product> faltantes = ObtenerProductosFaltantes(esMaster);
+                var resultadoProductos = SaveProductsNotDFoundDB(faltantes, esMaster);
+
+                productosCreados = resultadoProductos.Creados;
+                productosYaExistian = resultadoProductos.YaExistian;
+                productosFallidos = resultadoProductos.Fallidos;
+                log.AddRange(resultadoProductos.Log);
+            }
+            catch (Exception ex)
+            {
+                // Un problema creando productos no puede impedir que se guarden
+                // los masters/rollos: se anota y se sigue con el inventario.
+                productosFallidos = 1;
+                log.Add("No se pudieron crear los productos que no existian => " + ex.Message);
+            }
+        }
+
+        var resultadoInventario = esMaster ? GuardarMasterBD() : GuardarRolloCortados();
+        log.AddRange(resultadoInventario.Log);
+
+        return (productosCreados, productosYaExistian, productosFallidos,
+            resultadoInventario.Guardados, resultadoInventario.Omitidos,
+            resultadoInventario.Fallidos, log);
+    }
+
+    /// <summary>
+    /// Escribe las lineas del log en el panel de notificaciones. Se llama en el
+    /// hilo de UI, nunca desde el guardado en segundo plano.
+    /// </summary>
+    private void VolcarLog(IEnumerable<string> lineas)
+    {
+        string texto = string.Join(Environment.NewLine, lineas);
+        if (texto.Length > 0)
+        {
+            txt_log_notifications.Text += texto + Environment.NewLine;
         }
     }
 
+    /// <summary>
+    /// Mensaje de resultado del guardado. El conteo va en el mensaje porque
+    /// "se guardo correctamente" sin numeros no dice nada: puede que se
+    /// guardaran 5 de 120.
+    /// </summary>
+    private string MensajeGuardado((int Guardados, int Omitidos, int Fallidos, List<string> Log) resultado)
+        => MensajeGuardado(resultado, rad_master.Checked);
+
+    /// <summary>
+    /// Compone el mensaje del inventario para el tipo de hoja indicado. Es
+    /// estatico para poder probarlo sin depender del radio seleccionado.
+    /// </summary>
+    private static string MensajeGuardado(
+        (int Guardados, int Omitidos, int Fallidos, List<string> Log) resultado,
+        bool esMaster)
+    {
+        string tipo = esMaster ? "masters" : "rollos cortados";
+        string mensaje = $"Se guardaron {resultado.Guardados} {tipo} correctamente.";
+
+        if (resultado.Omitidos > 0)
+        {
+            mensaje += Environment.NewLine + $"{resultado.Omitidos} omitidos por ya existir en la base de datos.";
+        }
+
+        if (resultado.Fallidos > 0)
+        {
+            mensaje += Environment.NewLine + $"{resultado.Fallidos} no se pudieron guardar (revisar el log de la pestana).";
+        }
+
+        return mensaje;
+    }
+
+    /// <summary>
+    /// Mensaje unico del guardado integrado: productos creados (si el check
+    /// estaba marcado) y registros de inventario guardados.
+    /// </summary>
+    private static string MensajeGuardadoCompleto(
+        (int ProductosCreados, int ProductosYaExistian, int ProductosFallidos,
+            int Guardados, int Omitidos, int Fallidos, List<string> Log) resultado,
+        bool crearProductos,
+        bool esMaster)
+    {
+        string mensaje = string.Empty;
+        int productosIntentados = resultado.ProductosCreados
+            + resultado.ProductosYaExistian
+            + resultado.ProductosFallidos;
+
+        if (crearProductos && productosIntentados > 0)
+        {
+            mensaje = MensajeProductosCreados(
+                resultado.ProductosCreados,
+                resultado.ProductosYaExistian,
+                resultado.ProductosFallidos)
+                + Environment.NewLine + Environment.NewLine;
+        }
+
+        return mensaje + MensajeGuardado(
+            (resultado.Guardados, resultado.Omitidos, resultado.Fallidos, resultado.Log),
+            esMaster);
+    }
+
+    /// <summary>
+    /// Aviso del resultado de un guardado. Vive en un metodo aparte, y no en un
+    /// MessageBox en linea, para que las pruebas puedan sustituir el dialogo
+    /// modal por una llamada recorded: un MessageBox de verdad dentro de un
+    /// test lo dejaria colgado.
+    /// </summary>
+    protected virtual void MostrarResultadoGuardado(string mensaje, bool hayFallos)
+        => MessageBox.Show(mensaje, "Inventario", MessageBoxButtons.OK,
+            hayFallos ? MessageBoxIcon.Warning : MessageBoxIcon.Information);
 
 
 
-    private void Btn_accion_Click(object sender, EventArgs e)
+
+    private async void Btn_accion_Click(object sender, EventArgs e)
     {
         //Guardar los productos no encontrados en la base de datos.
-        if (chk_saveproductsnotfound.Checked)
+        if (!chk_saveproductsnotfound.Checked)
         {
-            SaveProductsNotDFoundDB();
+            return;
+        }
+
+        if (ListaProductsNotFound.Count == 0)
+        {
+            MostrarResultadoGuardado("No hay productos pendientes de crear en la base de datos.", false);
+            return;
+        }
+
+        (int Creados, int YaExistian, int Fallidos, List<string> Log) resultado;
+        try
+        {
+            ToggleloadingCarga(true);
+            //btn_accion.Enabled = false;
+
+            // Va en segundo plano: cada alta es una llamada a SQL Server y, hecha
+            // en el hilo de UI, congelaba la ventana sin dejar ver el cartel.
+            resultado = await Task.Run(SaveProductsNotDFoundDB);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show("Error al crear los productos que no existian, error code => " + ex);
+            return;
+        }
+        finally
+        {
+            ToggleloadingCarga(false);
+            //btn_accion.Enabled = true;
+        }
+
+        // El log se escribe aqui, en el hilo de UI: la creacion corre en segundo
+        // plano y tocar un control desde ahi es una operacion cruzada entre hilos.
+        VolcarLog(resultado.Log);
+        MostrarResultadoGuardado(
+            MensajeProductosCreados(resultado.Creados, resultado.YaExistian, resultado.Fallidos),
+            resultado.Fallidos > 0);
+
+        // La lista se vacia: si se vuelve a pulsar "Ejecutar" no se reintenta crear
+        // lo ya creado (y no reventan las claves primarias duplicadas).
+        ListaProductsNotFound.Clear();
+
+        // El catalogo de Productos se recarga SIEMPRE. No solo cuando se crea algo:
+        // el catalogo es una instantanea en memoria (se cargo al abrir el modulo) y
+        // el usuario puede tener un producto que ya existia y aun asi no lo veria
+        // hasta cerrar y reabrir la pestana.
+        await RefrescarCatalogoDeProductosAsync();
+    }
+
+    /// <summary>
+    /// Recarga el catalogo de Productos si la pestana esta abierta. El catalogo es
+    /// una instantanea en memoria (se carga al abrir el modulo), asi que sin esto el
+    /// producto recien creado no se veria hasta cerrar y reabrir la pestana.
+    /// </summary>
+    private async Task RefrescarCatalogoDeProductosAsync()
+    {
+        FrmProductos? productos = _formManager?.Obtener<FrmProductos>();
+        if (productos is not null)
+        {
+            await productos.RefrescarCatalogoAsync();
         }
     }
-    private void SaveProductsNotDFoundDB()
+
+    /// <summary>
+    /// Crea en la base de datos los productos de la hoja que no existian. No
+    /// escribe en la interfaz: devuelve el resumen y las lineas del log, que se
+    /// escriben despues, en el hilo de UI.
+    /// </summary>
+    /// <remarks>
+    /// El servicio devuelve false cuando la base de datos rechaza la fila y NO
+    /// relanza la excepcion, asi que el exito se mira en el bool devuelto: antes
+    /// el resultado se ignoraba y se decia "se creo el producto" aunque el INSERT
+    /// hubiera fallado.
+    /// </remarks>
+    private (int Creados, int YaExistian, int Fallidos, List<string> Log) SaveProductsNotDFoundDB()
+        => SaveProductsNotDFoundDB(ListaProductsNotFound, esMaster: true);
+
+    /// <summary>
+    /// Crea los productos indicados, en la categoria que corresponde a la hoja.
+    /// La categoria es exclusiva: master o rollo cortado, nunca las dos.
+    /// </summary>
+    /// <param name="productos">Productos que se quieren crear.</param>
+    /// <param name="esMaster">True para crearlos como Master; false como RolloCortado.</param>
+    private (int Creados, int YaExistian, int Fallidos, List<string> Log) SaveProductsNotDFoundDB(
+        IEnumerable<Product> productos, bool esMaster)
     {
+        int creados = 0;
+        int yaExistian = 0;
+        int fallidos = 0;
+        List<string> log = [];
+
         //recorrer la lista de productos no encotrados.
-        foreach (Product item in ListaProductsNotFound)
+        foreach (Product item in productos)
         {
             Product producto = new Product
             {
                 Product_id = item.Product_id,
                 Product_Name = item.Product_Name,
                 Product_Description = item.Product_Name,
-                Master = true,
+                Master = esMaster,
                 Anulado = false,
                 Hoja = false,
                 Graphics = false,
-                RolloCortado = false,
+                RolloCortado = !esMaster,
             };
-            try
+
+            // Se vuelve a comprobar ANTES de insertar. Entre la carga de la hoja y
+            // este momento el producto puede haberse creado (o la comprobacion
+            // inicial pudo fallar por un error de conexion, que el servicio
+            // reporta como "no existe"). Insertar a ciegas es lo que reventaba con
+            // "Infraccion de la restriccion PRIMARY KEY".
+            if (InventarioService.ValidProductid(producto.Product_id))
             {
-                InventarioService.InsertProduct(producto);
-            }
-            catch (SqlException ex)
-            {
-                MessageBox.Show("Error al guardar el producto en la base de datos, [error code:] " + ex.Message);
+                yaExistian++;
+                log.Add($"El producto {producto.Product_id} ya existia en la base de datos.");
+                continue;
             }
 
-            //notificar que se creo el producto.
-            txt_log_notifications.Text = $"Se creo el producto {producto.Product_id} " +
-                $"- {producto.Product_Name} en la base de datos." + Environment.NewLine;
-
-            MessageBox.Show("Se actualizaron los productos del sistema...");
+            if (InventarioService.InsertProduct(producto))
+            {
+                creados++;
+                log.Add($"Se creo el producto {producto.Product_id} " +
+                    $"- {producto.Product_Name} en la base de datos.");
+            }
+            else if (InventarioService.ValidProductid(producto.Product_id))
+            {
+                // Lo creo otra sesion entre medias: no es un fallo.
+                yaExistian++;
+                log.Add($"El producto {producto.Product_id} ya existia en la base de datos.");
+            }
+            else
+            {
+                fallidos++;
+                log.Add($"No se pudo crear el producto {producto.Product_id} " +
+                    $"- {producto.Product_Name}.");
+            }
         }
+
+        return (creados, yaExistian, fallidos, log);
+    }
+
+    /// <summary>
+    /// Resumen de la creacion de los productos que no existian en la base de datos.
+    /// </summary>
+    /// <param name="creados">Productos nuevos creados.</param>
+    /// <param name="yaExistian">Productos que ya estaban y no se han vuelto a crear.</param>
+    /// <param name="fallidos">Productos que no se han podido crear.</param>
+    private static string MensajeProductosCreados(int creados, int yaExistian, int fallidos)
+    {
+        string mensaje = creados switch
+        {
+            0 => "No se creo ningun producto nuevo.",
+            1 => "Se creo 1 producto en la base de datos.",
+            _ => $"Se crearon {creados} productos en la base de datos.",
+        };
+
+        if (yaExistian > 0)
+        {
+            mensaje += Environment.NewLine + $"{yaExistian} ya existian en la base de datos.";
+        }
+
+        if (fallidos > 0)
+        {
+            mensaje += Environment.NewLine +
+                $"{fallidos} no se pudieron crear (revisar el log de la pestana).";
+        }
+
+        return mensaje;
     }
 
     private void Btn_clearGrid_Click(object sender, EventArgs e)
@@ -1413,6 +2073,10 @@ public partial class Frm_Inventarios : UIForm, IFormTemaClaro
         Grid_Items.DataSource = "";
         lista.Clear();
         listaRollos.Clear();
+        // Sin esto la lista de productos que no existian se acumulaba entre
+        // cargas: al guardar otra vez se intentaba crear de nuevo lo ya creado
+        // y el alta fallaba por clave primaria duplicada.
+        ListaProductsNotFound.Clear();
     }
 
     private void Rad_rollos_CheckedChanged_1(object sender, EventArgs e)
@@ -1423,6 +2087,16 @@ public partial class Frm_Inventarios : UIForm, IFormTemaClaro
             Grid_Items.DataSource = "";
             DefineColumnGridType(option);
         }
+    }
+
+    private void TabPages_Inventario_SelectedIndexChanged(object sender, EventArgs e)
+    {
+
+    }
+
+    private void radioButton1_CheckedChanged(object sender, EventArgs e)
+    {
+
     }
 }
 public class ColumnaType
@@ -1441,7 +2115,5 @@ public class ColumnaType
         }
     }
 }
-
-
 
 

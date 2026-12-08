@@ -1,0 +1,3 @@
+Sqlcmd: error: Microsoft ODBC Driver 18 for SQL Server: Proveedor de SSL: La cadena de certificación fue emitida por una entidad en la que no se confía.
+.
+Sqlcmd: error: Microsoft ODBC Driver 18 for SQL Server: El cliente no puede establecer la conexión. Para obtener soluciones relacionadas con errores de cifrado, consulta https://go.microsoft.com/fwlink/?linkid=2226722.

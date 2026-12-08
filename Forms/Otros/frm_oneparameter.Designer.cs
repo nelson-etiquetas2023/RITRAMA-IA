@@ -35,16 +35,16 @@ namespace Ritrama2025.Forms.Otros
             // 
             // txt_buscar
             // 
-            txt_buscar.Location = new Point(12, 36);
+            txt_buscar.Location = new Point(12, 72);
             txt_buscar.Name = "txt_buscar";
-            txt_buscar.Size = new Size(100, 25);
+            txt_buscar.Size = new Size(220, 25);
             txt_buscar.TabIndex = 0;
             txt_buscar.KeyPress += txt_buscar_KeyPress;
             // 
             // label1
             // 
             label1.AutoSize = true;
-            label1.Location = new Point(13, 14);
+            label1.Location = new Point(12, 48);
             label1.Name = "label1";
             label1.Size = new Size(96, 18);
             label1.TabIndex = 1;
@@ -52,9 +52,9 @@ namespace Ritrama2025.Forms.Otros
             // 
             // btn_aceptar
             // 
-            btn_aceptar.Location = new Point(12, 65);
+            btn_aceptar.Location = new Point(12, 105);
             btn_aceptar.Name = "btn_aceptar";
-            btn_aceptar.Size = new Size(100, 26);
+            btn_aceptar.Size = new Size(100, 30);
             btn_aceptar.TabIndex = 2;
             btn_aceptar.Text = "Aceptar";
             btn_aceptar.Click += Btn_aceptar_Click;
@@ -63,12 +63,13 @@ namespace Ritrama2025.Forms.Otros
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(125, 100);
+            ClientSize = new Size(250, 150);
             Controls.Add(btn_aceptar);
             Controls.Add(label1);
             Controls.Add(txt_buscar);
             FormBorderStyle = FormBorderStyle.FixedToolWindow;
             Name = "Frm_oneparameter";
+            StartPosition = FormStartPosition.CenterParent;
             Text = "Buscar:";
             Load += Frm_oneparameter_Load;
             ResumeLayout(false);

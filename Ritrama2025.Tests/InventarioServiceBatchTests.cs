@@ -2,6 +2,7 @@ using FluentAssertions;
 using Microsoft.Extensions.Configuration;
 using Ritrama2025.Models;
 using Ritrama2025.Services.InventarioService;
+using Ritrama2025.Services.ProduccionService;
 using Xunit;
 
 namespace Ritrama2025.Tests;
@@ -11,6 +12,7 @@ namespace Ritrama2025.Tests;
 /// roll-ids / product-ids / borrados fila por fila en las importaciones de Excel).
 /// </summary>
 [Trait("Categoria", "Integracion")]
+[Collection("BaseDeDatos")]
 public class InventarioServiceBatchTests : IClassFixture<DatabaseFixture>
 {
     private readonly DatabaseFixture _fixture;
@@ -23,7 +25,53 @@ public class InventarioServiceBatchTests : IClassFixture<DatabaseFixture>
     private IInventarioService CrearServicio()
     {
         IConfiguration options = TestConfiguration.BuildServiceOptions();
-        return new InventarioService(options);
+        return new InventarioService(options, new ConsecutivosService(options));
+    }
+
+    /// <summary>
+    /// Regresion del alta de productos desde el modulo de Inventarios: el INSERT
+    /// no listaba la columna IdConsec, que en la tabla producto es NOT NULL, sin
+    /// DEFAULT, sin IDENTITY y con indice unico, y SQL Server rechazaba el alta
+    /// con "Cannot insert the value NULL into column 'IdConsec'".
+    /// </summary>
+    [SkippableFact]
+    public void InsertProduct_GuardaelProductoConSuConsecutivoDelSistema()
+    {
+        IInventarioService service = CrearServicio();
+        string codigo = "IDCONSEC_" + Guid.NewGuid().ToString("N")[..8];
+
+        Product producto = new()
+        {
+            Product_id = codigo,
+            Product_Name = "Producto de prueba IdConsec",
+            Product_Description = "Alta desde el modulo de Inventarios",
+            Master = true,
+            Anulado = false,
+            Hoja = false,
+            Graphics = false,
+            RolloCortado = false,
+        };
+
+        try
+        {
+            service.InsertProduct(producto).Should().BeTrue(
+                "el alta no puede ser rechazada por el IdConsec: la columna es NOT NULL "
+                + "y el INSERT tiene que llevarla");
+
+            producto.IdConsec.Should().BeGreaterThan(0,
+                "el producto recibe el consecutivo del sistema, que es lo que fills la columna");
+
+            object? idConsecEnBase = _fixture.ExecuteScalar(
+                "SELECT idconsec FROM producto WHERE product_id = @id", ("@id", codigo));
+
+            idConsecEnBase.Should().NotBeNull("el producto tiene que quedar en la base de datos");
+            Convert.ToInt32(idConsecEnBase).Should().Be(producto.IdConsec,
+                "el consecutivo guardado es el que asigno el sistema");
+        }
+        finally
+        {
+            _fixture.ExecuteNonQuery("DELETE FROM producto WHERE product_id = @id", ("@id", codigo));
+        }
     }
 
     [SkippableFact]

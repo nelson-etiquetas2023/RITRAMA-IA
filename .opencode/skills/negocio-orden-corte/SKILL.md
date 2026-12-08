@@ -23,6 +23,7 @@ Reglas y flujo del modulo `FrmOrdenCorte` y sus servicios, relevadas y validadas
   - `Graphics=1` → **GRAPHICS**.
 - `MasterInic` y `ItemsMateria`: inventario de rollos master (detalle consumido en `MasterDetailsInic`).
 - `orden_corte`: cabecera de la OC (`numero`, `step`, `CloseDocument`, `anulada`, `TwoMasters`, `rollid_1/2`, `lenght_1/2`, `util1/2_real_lenght`, `real1_width`, `rest1_width`, `desperdicio/2`, `cant_rollos`, `can_rollos`, `Fecha_Autorize`, `ToAutorize`).
+- `control`: contadores del sistema, una fila por `filter` (`COC` = ultimo numero de OC entregado, `UC` = ultimo ROLLID `RC*`, `PROD`, `CLI`). `par1` es `nvarchar(30)`.
 - `cortes`: cortes a lo ancho definidos por la OC (`width`, `lenght`, `large`, `msi`, `roll_number`).
 - `rolls_details`: inventario de **rollos cortados (productos terminados)**; `unique_code` (ROLLID), `status`, `disponible`, `despacho`, `fecha_despacho`, `vuelta`, `ratio`.
 
@@ -67,6 +68,11 @@ Nombres de negocio vs mecanismo interno (`orden_corte.step`):
 - El codigo calcula `real1_width` = suma de anchos y `rest1_width` = width del master − `real1_width`. La validacion usa `CalculosOrdenCorte.SumaCortesNoExcedeMaster` (suma ≤ ancho del master con tolerancia) → ver ACC-03.
 - **Regla visual interactiva (PintarValidacionGrid):** el grid de cortes usa el color base del modo actual (verde al crear `ColorCreacionGrid`, rosa al editar `ColorEdicionGrid`, blanco en solo lectura). Si se viola la regla de cuadre a lo ancho, **TODO el grid cambia a `ColorValidacionRojo`** (`FrmOrdenCorte.PintarValidacionGrid`, reglas en `HayViolacionAncho`/`HayViolacionLargoMaster1`/`HayViolacionLargoMaster2`). **Si la violación es de largo** (longitud a cortar × vueltas > largo del master), además del grid se pintan **en rojo los textboxes de longitud a cortar y vueltas** del master que falla (`PintarTextboxesPorLargo`, `AplicarOVerificarTextboxLargo`); al cumplirse vuelven al color del modo (verde crear `ColorCreacionCampos` / rosa editar `ColorEdicionCampos` / original en solo lectura). Ayudantes Core: `CalculosOrdenCorte.CortesExcedenAnchoMaster`, `CalculosOrdenCorte.ConsumoExcedeLargoDisponible`. Se reevalúa al: CellEndEdit del grid, agregar/fila corte, montar master 1 y 2, cambiar vueltas1/2, cambiar longitud a cortar 1/2. **Al guardar correctamente**, `ActivarModoSoloLectura` → `ResaltarControlesEditables(Ninguno)` → `PintarValidacionGrid` restaura todo: textboxes a `RestaurarFillColor`, grid a blanco, botón verde deshabilitado.
 
+### RN-DOS-MASTERS-MISMO-PRODUCTO: producto unico en OC de dos masters
+- Si TwoMasters = 1, **ambos rollos master (ollid_1 y ollid_2) deben pertenecer al mismo product_id** de la orden. No se permite mezclar productos en una misma OC.
+- Validacion UI: al seleccionar master 2 se compara su Product_Id contra el producto de la OC (master 1) y se rechaza si difiere. Al cambiar master 1 con master 2 ya seleccionado, se rechaza si el producto cambia respecto al master 2. Al guardar (ValidarDocumento) se exige producto definido y consistencia cuando se conoce el producto del master 2.
+- Motivo: los rollos cortados generados son producto terminado de un solo producto; mezclar masters de productos distintos produce inventario/etiquetas inconsistentes.
+
 ### RN-CAL: Calculos
 - MSI por rollo = ancho × largo × 0.012.
 - Restante de material = largo original − largo utilizado.
@@ -104,6 +110,17 @@ Nombres de negocio vs mecanismo interno (`orden_corte.step`):
 - Al guardar la edicion se valida **RN-CONSUMO-SUM** (suma de consumos de las OC con el mismo rollid ≤ lenght del master); si no pasa, mensaje + bloqueo hasta corregir parametros.
 - Quirk conocido: `GuardarOrderUpdate` actualiza solo los campos del **master 1**, no los del master 2.
 
+### RN-CONSECUTIVO-OC: numeracion de la orden
+- El numero de OC vive en `control(filter='COC')`, columna `par1` (**nvarchar(30)**), y guarda **el ULTIMO numero entregado** (no el siguiente). Por eso la semilla es **999**: la primera OC es la **1000**.
+- Constantes en `Core\ConsecutivosProduccion.cs`: `PrimerNumeroOC = 1000`, `SemillaOC = 999`. No duplicar el 999 en servicio, form ni tests.
+- `ConsecutivosService.ObtenerSiguienteConsecOC(conn, transaction)` es el **unico** nucleo (las variantes `GetAndIncrementConsecOC` / `GetAndIncrementConsecOCTransactional` delegan en el). Su SQL aplica la semilla como **piso**:
+  `par1 = CASE WHEN ISNULL(TRY_CAST(par1 AS int),0) < @semilla THEN @semilla ELSE CAST(par1 AS int) END + 1` con `OUTPUT INSERTED.par1`, de modo que una base sin fila o con contador atrasado nunca entrega un numero menor a 1000.
+- Si la fila `COC` no existe, se inserta con la semilla y se **repite** el incremento: el valor entregado y el guardado deben coincidir (si solo se devuelve 1000 dejando 999 guardado, la siguiente llamada repite 1000).
+- **El numero se asigna DENTRO de la transaccion de `GuardarOrdenCompleta`** (cuando `orden.Numero <= 0`): si el guardado falla, el numero no se quema y no quedan huecos. `FrmOrdenCorte.GuardarOrdeAddMode` pone `Orden.Numero = 0` y, tras guardar, refleja el numero real en `txt_numeroOC` y en `ParentRow["numero"]`.
+- La pantalla muestra una **vista previa** (`Opt_create_document_Click`): `Math.Max(BuscarConsecOC(), SemillaOC) + 1`. Puede diferir del numero final si otro usuario guardo una OC entre la creacion y el guardado.
+- `appsettings.json` → `Consecutivos:OrdenCorte: 125368` es **legado y no se usa** (solo lo valida `AppSettingsBindingTests`).
+- El consecutivo `UC` (ROLLID `RC*`) es independiente y se rige por RN-ETIQUETADO.
+
 ### RN-CIERRE (consumo de inventario)
 - `Opt_cerrar_orden` (`FrmOrdenCorte.cs:1662`): `UpdateStatusDocumentOC(5)` → `ACTUALIZAR_INVENTARIOS_MASTER`.
 - El consumo de inventario de los masters se registra **al etiquetar** (ver RN-ETIQUETADO); al cerrar `ACTUALIZAR_INVENTARIOS_MASTER` es una red de seguridad mantenida para OC históricas y es **idempotente**: si ya existe el detalle `(rollid,orden,desperdicio)` en `MasterDetailsInic` (etiquetado previo, cierre repetido o corrida anterior) no vuelve a descontar stock ni duplica el detalle; solo libera `disponible=1`.
@@ -121,7 +138,7 @@ Nombres de negocio vs mecanismo interno (`orden_corte.step`):
 1. **Crear OC** (`Opt_create_document`): seleccionar producto y master(s); definir cortes y cuadre a lo ancho.
 2. **Cuadre / Config de vueltas** (`Opt_send_production`, `Btn_vueltas` en `FrmOrdenCorte.cs:2371`): vueltas por master → legitima `cant_rollos`.
 3. **Generar rollos**: materializa `vueltas × cortes` en el detalle (editable por rollo antes de guardar).
-4. **Guardar**: persiste cabecera `step=2` (CREADA), cortes y `rolls_details` (`disponible=1`, `unique_code="0"`).
+4. **Guardar**: persiste cabecera `step=2` (CREADA), cortes y `rolls_details` (`disponible=1`, `unique_code="0"`). El numero de OC se asigna dentro de esa misma transaccion (RN-CONSECUTIVO-OC), arrancando en **1000**.
 5. **Etiquetar** (`Opt_etiquetar_orden` → `EtiquetarOrdenCorte`): genera ROLLID `RC*` por rollo; `step=3` (ETIQUETADA).
 6. **Aprobar** (`Opt_aprobar_orden` → `Frm_AprobarOC` Write): `step=4` (APROBADA).
 7. **Cerrar** (`Opt_cerrar_orden`): `step=5` + `CloseDocument`, actualiza inventario master y libera `disponible=1`.
@@ -136,7 +153,11 @@ Nombres de negocio vs mecanismo interno (`orden_corte.step`):
 
 ## Validacion (queries dev)
 
-BD dev: `192.168.10.10\InvoiceRitrama`. Comando: `sqlcmd -S 192.168.10.10 -d InvoiceRitrama -U <user> -P <pwd> -C`.
+BD dev: `192.168.10.10` / `ritrama2026` (ver `appsettings.Development.json` → `ConnectionStringsEnvironment:Desarrollo`). BD de tests: `RITRAMA2025-TEST` (bloqueada por `Ritrama2025.Tests.TestConfiguration`, que rechaza cualquier otra base). Comando: `sqlcmd -S 192.168.10.10 -d <base> -U <user> -P <pwd> -C`.
+
+- **Ojo con `ritrama2026`**: exige `SET QUOTED_IDENTIFIER ON` (y las demas opciones ANSI) en la sesion; sin ellas cualquier `DELETE` falla con el error 1934. Por eso los scripts (`Scripts\Limpiar_Documentos_OrdenCorte.sql`, `Scripts\Vaciar_Ritrama2026_Datos.sql`) fuerzan esas opciones al inicio.
+- Consecutivo de OC: `SELECT filter, par1 FROM control WHERE filter IN ('COC','UC');` — `COC` es el ultimo numero de OC entregado (`999` ⇒ la proxima es `1000`).
+- Limpieza de documentos OC (dev): `Scripts\Limpiar_Documentos_OrdenCorte.sql` borra cabeceras + cortes + rollos + vueltas + detalle de master, revierte el consumo denormalizado de `MasterInic`/`ItemsMateria`, deja `COC=999` y respalda en `_bkp_oc_*`.
 
 - OC por estado y anulacion: `SELECT step, CloseDocument, anulada, COUNT(*) FROM orden_corte GROUP BY step, CloseDocument, anulada;`
 - OC con master 2 sin descontar (brecha ACC-01): `... WHERE TwoMasters=1 AND util2_real_lenght>0 ...`
@@ -159,6 +180,8 @@ BD dev: `192.168.10.10\InvoiceRitrama`. Comando: `sqlcmd -S 192.168.10.10 -d Inv
 - `Forms\FrmOrdenCorte.cs`: `Opt_create_document` (crear), `Opt_modif_orden` (:1463), `Opt_cerrar_orden` (:1662), `Opt_etiquetar_orden` (:1714) / `EtiquetarOrdenCorte` (:1750), `Opt_aprobar_orden` (:1719), `GENERAR_ROLLOS_CORTADOS` (:546), `VALIDAR_CORTES`/`ValidDefintionsCortes` (:2086), `ACTUALIZAR_INVENTARIOS_MASTER` (:2350), `Btn_vueltas` (:2371), `reporteDeDesperdiciosToolStripMenuItem_Click` (:2598).
 - `Services\ProduccionService\OrdenCorteService.cs`: `BuildSqlRollIdDisponibles` (:108-132, picker que muestra masters con sobrante aunque estén en otra OC activa y excluye solo los asignados sin consumo previo, `ocExcluir` = OC actual), `AnularOrdenCorte` (:143-192), `GuardarEtiquetado`/`ReservarRangoUniqueCodeConsec`/`ValidarConsumoDisponibleMaster` (:726, múltiples OC por material disponible)/`RegistrarConsumoMaster` (etiquetado sin saltos + consumo atómico, tx única), insert de rollos (:437), actualizar items (:730), insert config vueltas (:829), `RollosCortadosDispobnibles` (:859).
 - `Services\ProduccionService\ConsumoMasterService.cs`: `ActualizarInventariosMasterAsync` (:121-168), desbloqueo `disponible=1` (:157).
+- `Services\ProduccionService\ConsecutivosService.cs`: `ObtenerSiguienteConsecOC` (nucleo con semilla/piso + `OUTPUT INSERTED.par1`), `GetAndIncrementConsecOC`, `GetAndIncrementConsecOCTransactional`, `BuscarConsecOC`.
+- `Core\ConsecutivosProduccion.cs`: `PrimerNumeroOC=1000`, `SemillaOC=999`.
 - `Core\CalculosOrdenCorte.cs`: `FACTOR_MSI=0.012`, `CalcularMsi`, `RestanteMaterial`, `LongitudTotal`, `LongitudReal`.
 - `Services\DespachoService\DespachoService.cs` (:71, :434); `Services\CommonService\CommonService.cs` (:63-64).
 - `R.cs`: :20 (`SQL_QUERY_SELECT_LOAD_ROLL_ID` con restante/estado y `documento_oc` = lista de OC no anuladas que usaron el master), :25 (`SQL_QUERY_SELECT_LOAD_ROLL_ID_INVENTARIO` variante Desperdicio), :40 (`SQL_QUERY_CONSUMO_OC_DETALLE_EXISTE` para idempotencia), :82 (`SELECT_QUERY_PRODUCTS` con categorias).

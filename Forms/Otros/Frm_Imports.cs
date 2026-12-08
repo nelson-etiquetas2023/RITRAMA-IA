@@ -2,7 +2,6 @@ using System.ComponentModel;
 using System.Globalization;
 using System.Text;
 using ClosedXML.Excel;
-using Microsoft.Data.SqlClient;
 using Ritrama2025.Models;
 using Ritrama2025.Services.CommonService;
 using Ritrama2025.Services.InventarioService;
@@ -125,8 +124,19 @@ namespace Ritrama2025.Forms.Otros
             txt_number_rows.Text = Grid_Items.Rows.Count.ToString();
         }
 
+        /// <summary>
+        /// Crea en la base de datos los productos de la hoja que no existian y
+        /// avisa del resultado. El servicio devuelve false cuando la base de
+        /// datos rechaza la fila y no relanza, asi que el exito se mira en el
+        /// bool devuelto: antes se ignoraba y se decia "se creo el producto"
+        /// aunque el INSERT hubiera fallado.
+        /// </summary>
         private void SaveProductsNotDFoundDB()
         {
+            int creados = 0;
+            int fallidos = 0;
+            List<string> log = [];
+
             //recorrer la lista de productos no encotrados.
             foreach (Product item in ListaProductsNotFound)
             {
@@ -141,21 +151,40 @@ namespace Ritrama2025.Forms.Otros
                     Graphics = false,
                     RolloCortado = false,
                 };
-                try
-                {
-                    InventarioService.InsertProduct(producto);
-                }
-                catch (SqlException ex)
-                {
-                    MessageBox.Show("Error al guardar el producto en la base de datos, [error code:] " + ex.Message);
-                }
 
-                //notificar que se creo el producto.
-                txt_log_notifications.Text = $"Se creo el producto {producto.Product_id} " +
-                    $"- {producto.Product_Name} en la base de datos." + Environment.NewLine;
-
-                MessageBox.Show("Se actualizaron los productos del sistema...");
+                if (InventarioService.InsertProduct(producto))
+                {
+                    creados++;
+                    log.Add($"Se creo el producto {producto.Product_id} " +
+                        $"- {producto.Product_Name} en la base de datos.");
+                }
+                else
+                {
+                    fallidos++;
+                    log.Add($"No se pudo crear el producto {producto.Product_id} " +
+                        $"- {producto.Product_Name}.");
+                }
             }
+
+            // Un solo resumen al final, y el log se anota en vez de sustituirse.
+            string texto = string.Join(Environment.NewLine, log);
+            if (texto.Length > 0)
+            {
+                txt_log_notifications.Text += texto + Environment.NewLine;
+            }
+
+            string mensaje = creados == 1
+                ? "Se creo 1 producto en la base de datos."
+                : $"Se crearon {creados} productos en la base de datos.";
+
+            if (fallidos > 0)
+            {
+                mensaje += Environment.NewLine +
+                    $"{fallidos} no se pudieron crear (revisar el log).";
+            }
+
+            MessageBox.Show(mensaje, "Inventario", MessageBoxButtons.OK,
+                fallidos > 0 ? MessageBoxIcon.Warning : MessageBoxIcon.Information);
         }
 
         private void Btn_saveDatabase_Click(object sender, EventArgs e)

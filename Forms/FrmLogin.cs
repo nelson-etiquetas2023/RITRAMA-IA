@@ -1,4 +1,5 @@
 using System.Windows.Forms;
+using Microsoft.Extensions.Configuration;
 using Ritrama2025.Helpers;
 using Ritrama2025.Models;
 using Ritrama2025.Services.SeguridadService;
@@ -9,6 +10,7 @@ namespace Ritrama2025.Forms
     public partial class FrmLogin : UIForm, IFormTemaClaro
     {
         private readonly ISeguridadService _seguridadService;
+        private readonly bool _esTesting;
         private int _intentosRestantes = 5;
         private const int MAX_INTENTOS = 5;
         private bool _mostrarClave;
@@ -16,25 +18,47 @@ namespace Ritrama2025.Forms
         public Usuario? UsuarioAutenticado { get; private set; }
         public List<string> Permisos { get; private set; } = [];
 
-        public FrmLogin(ISeguridadService seguridadService)
+        public FrmLogin(ISeguridadService seguridadService, IConfiguration? configuration = null)
         {
             _seguridadService = seguridadService;
+            string ambiente = configuration?["Ambiente"] ?? R.ENVIRONMET.DESARROLLO;
+            _esTesting = string.Equals(ambiente, R.ENVIRONMET.TESTING, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(ambiente, "Testing", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(ambiente, "Test", StringComparison.OrdinalIgnoreCase);
+
             InitializeComponent();
 
-            // Estilo VERDE de SunnyUI (igual que Produccion/Despacho/Pedidos).
             components ??= new System.ComponentModel.Container();
             _ = new UIStyleManager(components)
             {
-                Style = UIStyle.Green,
+                Style = _esTesting ? UIStyle.Red : UIStyle.Green,
                 GlobalFont = true,
                 GlobalFontName = "JetBrains Mono"
             };
-            AplicarTemaVerde();
+
+            if (_esTesting)
+            {
+                AplicarTemaRojo();
+            }
+            else
+            {
+                AplicarTemaVerde();
+            }
 
             ActualizarContador();
         }
 
-        public void ReaplicarTema() => AplicarTemaVerde();
+        public void ReaplicarTema()
+        {
+            if (_esTesting)
+            {
+                AplicarTemaRojo();
+            }
+            else
+            {
+                AplicarTemaVerde();
+            }
+        }
 
         private void AplicarTemaVerde()
         {
@@ -60,10 +84,33 @@ namespace Ritrama2025.Forms
             AplicarEstiloOjo();
         }
 
+        private void AplicarTemaRojo()
+        {
+            Color rojo = Color.Red;
+            BackColor = Color.White;
+            Style = UIStyle.Red;
+            TitleColor = rojo;
+            TitleForeColor = Color.White;
+
+            lbl_empresa.ForeColor = rojo;
+            lbl_title.ForeColor = rojo;
+
+            txt_username.Style = UIStyle.Red;
+            txt_username.StyleCustomMode = false;
+            txt_password.Style = UIStyle.Red;
+            txt_password.StyleCustomMode = false;
+
+            btn_login.Style = UIStyle.Red;
+            btn_login.StyleCustomMode = false;
+            btn_salir.Style = UIStyle.Gray;
+            btn_salir.StyleCustomMode = false;
+            AplicarEstiloOjo();
+        }
+
         private void AplicarEstiloOjo()
         {
-            // Verde cuando la clave esta visible, gris cuando esta oculta.
-            btn_ojo.Style = _mostrarClave ? UIStyle.Green : UIStyle.Gray;
+            // Color de acento segun ambiente cuando la clave esta visible, gris cuando esta oculta.
+            btn_ojo.Style = _mostrarClave ? (_esTesting ? UIStyle.Red : UIStyle.Green) : UIStyle.Gray;
             btn_ojo.StyleCustomMode = false;
         }
 
@@ -71,14 +118,28 @@ namespace Ritrama2025.Forms
         {
             lbl_intentos.Text = $"Intentos restantes: {_intentosRestantes}";
 
-            lbl_intentos.ForeColor = _intentosRestantes switch
+            if (_esTesting)
             {
-                >= 4 => Color.FromArgb(110, 190, 40),
-                3 => Color.FromArgb(255, 193, 7),
-                2 => Color.FromArgb(255, 152, 0),
-                1 => Color.FromArgb(220, 53, 69),
-                _ => Color.FromArgb(220, 53, 69)
-            };
+                lbl_intentos.ForeColor = _intentosRestantes switch
+                {
+                    >= 4 => Color.Red,
+                    3 => Color.FromArgb(220, 53, 69),
+                    2 => Color.FromArgb(220, 53, 69),
+                    1 => Color.DarkRed,
+                    _ => Color.DarkRed
+                };
+            }
+            else
+            {
+                lbl_intentos.ForeColor = _intentosRestantes switch
+                {
+                    >= 4 => Color.FromArgb(110, 190, 40),
+                    3 => Color.FromArgb(255, 193, 7),
+                    2 => Color.FromArgb(255, 152, 0),
+                    1 => Color.FromArgb(220, 53, 69),
+                    _ => Color.FromArgb(220, 53, 69)
+                };
+            }
 
             if (_intentosRestantes == 1)
             {

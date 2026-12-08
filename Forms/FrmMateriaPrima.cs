@@ -49,7 +49,21 @@ namespace Ritrama2025.Forms
             ReportService = reportService;
             ServiceCommonData = serviceCommonData;
             CommonService = commonService;
+
+            // El grid y los botones de edicion comparten el ancho de panelDetalle
+            // (1000 px) sin solaparse: el grid ocupa la izquierda y los botones
+            // la derecha, ambos con tamaño fijo. No se usa Dock=Fill porque
+            // estiraria el grid sobre los botones.
             Text = "RECEPCION MATERIA PRIMA";
+
+            // Centra el titulo dentro de la franja, alineada al ancho de los paneles.
+            using (var g = label13.CreateGraphics())
+            {
+                var anchoTitulo = (int)g.MeasureString(label13.Text, label13.Font).Width;
+                label13.Location = new Point(
+                    Math.Max(0, (panel1.ClientSize.Width - anchoTitulo) / 2),
+                    0);
+            }
 
             // Estilo verde de SunnyUI, el mismo que usan Clientes/Pedidos/Orden de Corte.
             // Sin este UIStyleManager el form queda con la paleta naranja de SunnyUI y el
@@ -59,12 +73,38 @@ namespace Ritrama2025.Forms
             {
                 Style = UIStyle.Green,
                 GlobalFont = true,
-                GlobalFontName = "JetBrains Mono"
+                GlobalFontName = "Segoe UI"
             };
 
             ReaplicarTema();
-            ToolStripTheme.Ajustar(toolStrip1);
+            // Icono arriba y texto abajo (iconos de 16 px): cada boton mide
+            // max(icono, texto) en vez de icono + texto, y con eso baja el ancho
+            // minimo del formulario que calcula AjustarAnchoMinimo.
+            ToolStripTheme.AjustarApilado(toolStrip1);
             ToolStripTheme.AjustarAnchoMinimo(this, toolStrip1);
+
+            // Rediseño compacto: el formulario permite desplazamiento cuando el detalle
+            // no cabe en la ventana reducida (mismo criterio que FrmDespacho).
+            //
+            // OJO: Sunny.UI.UIBaseForm oculta AutoScroll con un setter que SIEMPRE
+            // escribe false (get => base.AutoScroll; set => base.AutoScroll = false).
+            // Asignando "AutoScroll = true" sobre este tipo el scroll quedaba apagado;
+            // hay que asignar por el receptor base para llegar al setter real de
+            // ScrollableControl.
+            ((ScrollableControl)this).AutoScroll = true;
+
+            // Asegura el ClientSize requerido (clon de FrmDespacho: 991x635).
+            // Sunny.UI o el disenador pueden ajustarlo ligeramente en runtime.
+            ClientSize = new Size(991, 635);
+
+            // Alinea la franja de titulo y la barra con los paneles (x=3, ancho 1000),
+            // ubicandolas debajo de la barra de titulo de SunnyUI para que no queden ocultas.
+            int topFranja = Math.Max(35, TitleHeight);
+            panel1.Location = new Point(3, topFranja);
+            panel1.Size = new Size(1000, 36);
+            toolStrip1.Location = new Point(0, panel1.Bottom);
+            toolStrip1.BringToFront();
+            panel1.BringToFront();
         }
 
         /// <summary>
@@ -1190,6 +1230,11 @@ namespace Ritrama2025.Forms
         private void Btn_printDoc_Click(object sender, EventArgs e)
         {
             ReportService.Reporte_Orden_MatPrima(txt_numeroOrden.Text, this, "RptImportFormat.rdlc", "ORDEN DE RECEPCION DE MATERIA PRIMA");
+        }
+
+        private void panelDetalle_Paint(object sender, PaintEventArgs e)
+        {
+
         }
     }
 }

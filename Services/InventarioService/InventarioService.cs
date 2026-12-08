@@ -15,9 +15,17 @@ namespace Ritrama2025.Services.InventarioService
         public IConfiguration Config { get; }
         public string StringConnex { get; set; } = null!;
 
-        public InventarioService(IConfiguration Config)
+        /// <summary>
+        /// Contador de consecutivos del sistema. Lo necesita el alta de productos:
+        /// la columna IdConsec de la tabla producto es NOT NULL, sin DEFAULT y con
+        /// indice unico, asi que el INSERT tiene que llevarla si o si.
+        /// </summary>
+        private readonly IConsecutivosService _consecutivos;
+
+        public InventarioService(IConfiguration Config, IConsecutivosService consecutivos)
         {
             this.Config = Config;
+            _consecutivos = consecutivos;
             //Carga el string de Connexion de la aplicacion.
             if (Config != null)
             {
@@ -374,6 +382,21 @@ namespace Ritrama2025.Services.InventarioService
 
                 hoja.Row(1).Height = 22;
                 hoja.SheetView.FreezeRows(1);
+
+                // Las columnas de codigo se formatean como texto. Si el usuario
+                // teclea 02102 en una celda normal, Excel lo guarda como el numero
+                // 2102 y se pierde el cero: el codigo ya no coincide con el del
+                // catalogo y el modulo de Inventarios acababa creando un producto
+                // duplicado con el codigo sin ceros.
+                for (int i = 0; i < MasterExcelReader.CabecerasPlantilla.Length; i++)
+                {
+                    if (MasterExcelReader.ColumnasDeCodigo.Contains(
+                            MasterExcelReader.CabecerasPlantilla[i], StringComparer.OrdinalIgnoreCase))
+                    {
+                        hoja.Column(i + 1).Style.NumberFormat.Format = "@";
+                    }
+                }
+
                 workbook.SaveAs(pathFileName);
                 return Result.Success();
             }
@@ -417,10 +440,28 @@ namespace Ritrama2025.Services.InventarioService
             }
         }
 
+        /// <summary>
+        /// Da de alta un producto en la tabla producto.
+        /// </summary>
+        /// <remarks>
+        /// La columna IdConsec es NOT NULL, sin DEFAULT, sin IDENTITY y con indice
+        /// unico (UQ_producto_idconsec): si el INSERT no la lista, SQL Server
+        /// intenta insertar NULL y revienta con "Cannot insert the value NULL
+        /// into column 'IdConsec'". Por eso el consecutivo se resuelve aqui, con
+        /// el contador del sistema, igual que hace el alta de productos del
+        /// modulo de Productos. Si el llamador ya trae un IdConsec (> 0) se
+        /// respeta ese: quien lo puso, sabe lo que hace.
+        /// </remarks>
+        /// <param name="producto">Producto a dar de alta.</param>
+        /// <returns>True si se guardo; False si la base de datos lo rechazo.</returns>
         public bool InsertProduct(Product producto)
         {
             try
             {
+                int idConsec = producto.IdConsec > 0
+                    ? producto.IdConsec
+                    : _consecutivos.GetAndIncrementConsecProducto();
+
                 using SqlConnection conn = new(StringConnex);
                 conn.Open();
                 using SqlTransaction transaction = conn.BeginTransaction();
@@ -429,9 +470,10 @@ namespace Ritrama2025.Services.InventarioService
                     Connection = conn,
                     Transaction = transaction,
                     CommandType = CommandType.Text,
-                    CommandText = "INSERT INTO producto (product_id,product_name,product_descrip,anulado,masterRolls,graphics,resmas,rollo_cortado) VALUES (@product_id,@name,@descrip,@anulado,@master,@graphics,@hojas,@rollo)"
+                    CommandText = "INSERT INTO producto (product_id,idconsec,product_name,product_descrip,anulado,masterRolls,graphics,resmas,rollo_cortado) VALUES (@product_id,@idconsec,@name,@descrip,@anulado,@master,@graphics,@hojas,@rollo)"
                 };
                 comando.Parameters.Add(new SqlParameter("@product_id", SqlDbType.NVarChar, 25) { Value = producto.Product_id });
+                comando.Parameters.Add(new SqlParameter("@idconsec", SqlDbType.Int) { Value = idConsec });
                 comando.Parameters.Add(new SqlParameter("@name", SqlDbType.NVarChar, 200) { Value = producto.Product_Name });
                 comando.Parameters.Add(new SqlParameter("@descrip", SqlDbType.NVarChar, 200) { Value = producto.Product_Description });
                 comando.Parameters.Add(new SqlParameter("@anulado", SqlDbType.Bit) { Value = producto.Anulado });
@@ -441,7 +483,18 @@ namespace Ritrama2025.Services.InventarioService
                 comando.Parameters.Add(new SqlParameter("@rollo", SqlDbType.Bit) { Value = producto.RolloCortado });
                 comando.ExecuteNonQuery();
                 transaction.Commit();
+                producto.IdConsec = idConsec;
                 return true;
+            }
+            catch (SqlException ex) when (ex.Number is 2627 or 2601)
+            {
+                // Violacion de clave primaria (2627) o de indice unico (2601): el
+                // producto ya existe. No es un fallo de la operacion, asi que no se
+                // enseña el error de SQL al usuario: seria un susto por algo
+                // esperado. El formulario lo cuenta como "ya existia".
+                ServiceLogger.Log(
+                    $"El producto {producto.Product_id} ya existe en la base de datos: no se creo de nuevo.");
+                return false;
             }
             catch (SqlException ex)
             {

@@ -57,6 +57,9 @@ namespace Ritrama2025.Forms
             // Aplica el tema verde en el constructor para que el primer pintado ya sea
             // verde y no se vea el flash naranja del UIStyleManager global del Main.
             AplicarTemaVerde();
+
+            // Textos de datos en negrita para resaltar el dato y que se vea mejor.
+            AplicarNegritaTextosDatos();
         }
 
         // IFormTemaClaro: reaplica el verde para pisar el UIStyleManager global del Main
@@ -120,6 +123,43 @@ namespace Ritrama2025.Forms
             RedondearControl(grid_detalle_paletas, 12);
         }
 
+        // Textos de datos del despacho en negrita para resaltar el dato y que se vea mejor.
+        private void AplicarNegritaTextosDatos()
+        {
+            TextBox[] textos = new TextBox[]
+            {
+                txt_numero, txt_custid, txt_custname, txt_persondelivery, txt_transport_id,
+                txt_transport_name, txt_chofer_id, txt_chofer_name, txt_camion_id, txt_camion_name,
+                txt_vend_id, txt_vendorname, txt_orden_trabajo, txt_orden_compra, txt_subtotal,
+                txt_porc_itbis, txt_itbis, txt_totalmonto, txt_cant_total, txt_msi_total,
+                txt_pie_total, txt_kilos_total, txt_palet_kilo_neto, txt_palet_kilo_bruto
+            };
+
+            foreach (TextBox txt in textos)
+            {
+                if (txt == null)
+                {
+                    continue;
+                }
+
+                Font fuente = txt.Font;
+                txt.Font = new Font(fuente.FontFamily, fuente.Size, FontStyle.Bold);
+            }
+
+            // El DateTimePicker (UIDatetimePicker) muestra la fecha con su TextBox interno.
+            if (txt_fecha_despacho != null)
+            {
+                foreach (Control c in txt_fecha_despacho.Controls)
+                {
+                    if (c is TextBox fechaTextBox)
+                    {
+                        Font fuente = fechaTextBox.Font;
+                        fechaTextBox.Font = new Font(fuente.FontFamily, fuente.Size, FontStyle.Bold);
+                    }
+                }
+            }
+        }
+
         private async void Despacho_Load(object sender, EventArgs e)
         {
             if (TopLevel)
@@ -180,11 +220,11 @@ namespace Ritrama2025.Forms
                 DefColumnsGridItems();
                 //Definicion de las columnas del grid de Detalle de paleta.
                 grid_detalle_paletas.AutoGenerateColumns = false;
-                AGREGAR_COLUMN_GRID("number_palet", 70, "# Palet.", "number_palet", grid_detalle_paletas);
+                AGREGAR_COLUMN_GRID("number_palet", 70, "Num.", "number_palet", grid_detalle_paletas);
                 AGREGAR_COLUMN_GRID("medida", 70, "Medida", "medida", grid_detalle_paletas);
                 AGREGAR_COLUMN_GRID("contenido", 200, "Contenido", "contenido", grid_detalle_paletas);
-                AGREGAR_COLUMN_GRID("kilo_neto", 70, "Kilo Neto", "kilo_neto", grid_detalle_paletas);
-                AGREGAR_COLUMN_GRID("kilo_bruto", 70, "Kilo Bruto", "kilo_bruto", grid_detalle_paletas);
+                AGREGAR_COLUMN_GRID("kilo_neto", 70, "Neto", "kilo_neto", grid_detalle_paletas);
+                AGREGAR_COLUMN_GRID("kilo_bruto", 70, "Bruto", "kilo_bruto", grid_detalle_paletas);
                 grid_detalle_paletas.DataSource = BsPalet;
                 //Binding Forms
                 txt_numero.DataBindings.Add("Text", Bs, "numero");
@@ -1171,6 +1211,11 @@ namespace Ritrama2025.Forms
         }
 
         private void txt_custid_TextChanged(object sender, EventArgs e)
+        {
+
+        }
+
+        private void grid_detalle_paletas_CellContentClick(object sender, DataGridViewCellEventArgs e)
         {
 
         }

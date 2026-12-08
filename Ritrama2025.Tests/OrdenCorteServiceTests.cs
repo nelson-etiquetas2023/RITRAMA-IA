@@ -1,5 +1,6 @@
 using System.Data;
 using FluentAssertions;
+using Ritrama2025.Core;
 using Ritrama2025.Models;
 using Ritrama2025.Services.ProduccionService;
 using Xunit;
@@ -11,6 +12,7 @@ namespace Ritrama2025.Tests;
 /// Cubren los cambios de rendimiento y transaccionalidad realizados.
 /// </summary>
 [Trait("Categoria", "Integracion")]
+[Collection("BaseDeDatos")]
 public class OrdenCorteServiceTests : IClassFixture<DatabaseFixture>
 {
     private readonly DatabaseFixture _fixture;
@@ -319,21 +321,50 @@ public class OrdenCorteServiceTests : IClassFixture<DatabaseFixture>
         orden.Restante_rollid2.Should().Be("100,00");
     }
 
+
+    [Fact]
+    public void AplicarReglaRestanteOC_DosMasters_AnchoUsaMismoCuadreParaAmbos()
+    {
+        // La definicion de cortes es compartida: el restante de ancho de cada master
+        // debe calcularse contra la suma TOTAL de cortes (no por mitad).
+        Orden orden = CrearOrdenValida(0);
+        orden.TwoMasters = true;
+        orden.Width_1 = 60;
+        orden.Width_2 = 60;
+        orden.Lenght_1 = 1000;
+        orden.Lenght_2 = 1000;
+        orden.Util1_real_Lenght = 200;
+        orden.Util2_real_Lenght = 300;
+        orden.Cortes = new List<Corte>
+        {
+            new() { Width = 20, Length = 100, Msi = 0, Numero = 0 },
+            new() { Width = 20, Length = 100, Msi = 0, Numero = 0 },
+            new() { Width = 20, Length = 100, Msi = 0, Numero = 0 }
+        };
+
+        _fixture.Service.AplicarReglaRestanteOC(orden);
+
+        orden.Rest1_width.Should().Be(0.0, "master 1: 60 - (20+20+20) = 0");
+        orden.Rest2_width.Should().Be(0.0, "master 2: mismo cuadre compartido, 60 - (20+20+20) = 0");
+        orden.Rest1_lenght.Should().Be(800.0);
+        orden.Rest2_lenght.Should().Be(700.0);
+    }
     [Fact]
     public void GetAndIncrementConsecOC_EsAtomicoYAvanza()
     {
         // P0-2: el consecutivo se obtiene y avanza en una sola operacion atómica (UPDATE + OUTPUT),
         // sin ventana de carrera entre leer y escribir el contador.
         int antes = _fixture.Service.BuscarConsecOC();
+        int primeroEsperado = Math.Max(antes, ConsecutivosProduccion.SemillaOC) + 1;
 
         int n1 = _fixture.Service.GetAndIncrementConsecOC();
         int n2 = _fixture.Service.GetAndIncrementConsecOC();
 
-        n1.Should().Be(antes, "devuelve el valor previo al incremento");
-        n2.Should().Be(antes + 1, "avanza de a uno");
+        n1.Should().Be(primeroEsperado, "devuelve el valor YA incrementado (INSERTED), nunca el previo");
+        n2.Should().Be(primeroEsperado + 1, "avanza de a uno");
         n1.Should().NotBe(n2);
 
-        _fixture.Service.BuscarConsecOC().Should().Be(antes + 2, "el contador avanzo en 2");
+        _fixture.Service.BuscarConsecOC().Should().Be(primeroEsperado + 1, "el contador avanzo en 2");
 
         // restaurar el contador original para no dejar rastro
         _fixture.Service.UpdateConsecOC(antes.ToString());

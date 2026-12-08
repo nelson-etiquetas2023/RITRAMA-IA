@@ -331,6 +331,29 @@ namespace Ritrama2025.Helpers
             _hostWired = true;
         }
 
+        /// <summary>
+        /// Devuelve el formulario ya abierto, sin cambiar de pestana. Null si no esta
+        /// abierto. Lo usa el modulo de Inventarios para avisar al catalogo de
+        /// Productos de que se han creado productos nuevos: el catalogo es una
+        /// instantanea en memoria y, sin recargarla, el producto no se veria hasta
+        /// cerrar y reabrir la pestana.
+        /// </summary>
+        /// <typeparam name="T">Tipo del formulario.</typeparam>
+        /// <returns>El formulario abierto, o null.</returns>
+        public T? Obtener<T>() where T : Form
+        {
+            if (_forms.TryGetValue(typeof(T), out Form? form) && !form.IsDisposed)
+            {
+                return form as T;
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// Limpia el formulario: lo cierra y lo quita del registro de formularios
+        /// abiertos.
+        /// </summary>
         public void CleanupForm(Form form)
         {
             if (form == null || form.IsDisposed)

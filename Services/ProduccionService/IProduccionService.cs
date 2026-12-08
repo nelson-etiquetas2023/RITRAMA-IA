@@ -38,6 +38,7 @@ namespace Ritrama2025.Services.ProduccionService
         public void RollosCortadosDispobnibles(string oc);
         public Task<bool> ActualizarInventariosMasterAsync(string rollid, string orden, double consumoReal, double consumoDesperdicio, bool desperdicio, string tipoMaster, string ocNumero);
         Task<bool> ReasignarConsumoMasterAsync(string orden, string rollidAnterior, string rollidNuevo, double consumoReal, double consumoDesperdicio, bool desperdicio, string tipoMasterAnterior, string tipoMasterNuevo);
+        Task<(string rollid1, string rollid2)> ObtenerRollidsOC(int numeroOc);
         public void GuardarConfigVueltas(List<ConfigVueltas> lista);
         public void UpdateConfigVueltas(List<ConfigVueltas> lista);
         public List<ConfigVueltas> GetConfigVueltas(string oc);

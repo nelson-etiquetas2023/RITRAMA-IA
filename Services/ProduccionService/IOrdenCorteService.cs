@@ -30,5 +30,6 @@ namespace Ritrama2025.Services.ProduccionService
         void UpdateConfigVueltas(List<ConfigVueltas> lista);
         List<ConfigVueltas> GetConfigVueltas(string oc);
         bool AnularOrdenCorte(string numero_oc);
+        Task<(string rollid1, string rollid2)> ObtenerRollidsOC(int numeroOc);
     }
 }
